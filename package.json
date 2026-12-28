@@ -19,6 +19,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx --conditions=react-server prisma/seed.ts",
     "user:password": "tsx --conditions=react-server scripts/set-password.ts",
+    "backup": "tsx --conditions=react-server scripts/backup.ts",
     "setup": "tsx scripts/setup.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",

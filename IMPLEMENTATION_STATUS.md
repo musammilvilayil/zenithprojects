@@ -29,7 +29,7 @@ Also built: sign-in with two roles (owner and partner), password reset, search a
 | Check | Result |
 | --- | --- |
 | Type check, lint and production build | Pass, 29 December 2026 |
-| Unit and integration tests (`npm test`) | 127 of 127 pass, 29 December 2026 |
+| Unit and integration tests (`npm test`) | 128 of 128 pass, 29 December 2026 |
 | Browser tests in Chrome, desktop and phone size | 17 of 17 pass, 29 December 2026 |
 | Private settings in the browser files | None found |
 | Online app, 29 December 2026 | Sign-in, 17 pages, the monthly report as PDF, Excel and CSV, and the storage connection test work. Nothing was entered, so saving records and uploading documents online were not tried |
@@ -84,6 +84,6 @@ WhatsApp, AI, Google Sheets and email were tested with made-up requests and repl
 Online since 29 December 2026. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) has the steps that were used. Before entering real records:
 
 - Both partners change their first password.
-- Arrange a database backup. The free Supabase plan has no automatic backup and pauses a project that is not used.
+- Run `npm run backup -- --online` regularly. The free Supabase plan has no automatic backup and pauses a project that is not used.
 - Keep Supabase's Data API off. The app does not use it, and the tables have no row-level rules.
 - Check that the daily job has run: it is set for 7:00 am India time and has not been seen running online yet.

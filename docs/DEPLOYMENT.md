@@ -72,7 +72,15 @@ Run `npm run db:migrate` against the production database before deploying a vers
 
 ## Backups
 
-Turn on daily backups in Supabase, or run `pg_dump` against `DIRECT_DATABASE_URL`. Uploaded files are in the bucket and need their own copy. On this computer, the database is in `~/.zenith-business-manager/pgdata`; stop it before copying the folder.
+The free Supabase plan makes no backups, so make your own:
+
+```bash
+npm run backup -- --online
+```
+
+It copies every record and uploaded file of the live app into a new folder in `~/.zenith-business-manager/backups`, and changes nothing online. It uses the settings in `online.env`, which `scripts/online-setup.ps1` saved. `npm run backup` does the same for the app on this computer. A backup holds client details, so keep it private. Keep a copy of `online.env` too: its `APP_ENCRYPTION_KEY` is needed to read saved integration keys again.
+
+To bring a backup back, make a new, empty database, set `DATABASE_URL` to it, then run `npm run db:migrate` and `npm run backup -- --restore <folder>`. It refuses a database that already has accounts. The files go to the storage in `STORAGE_DRIVER`.
 
 ## Running on your own server instead
 

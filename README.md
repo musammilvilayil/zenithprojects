@@ -46,6 +46,7 @@ Use `npm start` for daily work. `npm run dev` is for changing the code: it prepa
 | `npm run db:local start` / `stop` / `status` | The private local PostgreSQL |
 | `npm run db:migrate` | Applies database migrations |
 | `npm run db:seed` | Creates missing partner accounts and the default abstract template |
+| `npm run backup` | Copies all records and files to a private folder. Add `-- --online` for the live app |
 | `npm run user:password -- <email>` | Sets a temporary password when email is not connected |
 | `npm run typecheck`, `npm run lint` | Code checks |
 | `npm test` | Unit and integration tests |
