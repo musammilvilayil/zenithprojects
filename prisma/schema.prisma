@@ -1,0 +1,1297 @@
+// Zenith Business Manager schema.
+// Money is stored as integer paise (BigInt). Business dates are DATE columns.
+// Financial tables are append-only: triggers in the migrations reject UPDATE and DELETE.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- Enums
+
+enum Role {
+  OWNER
+  PARTNER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  DISCUSSION
+  QUOTATION_SENT
+  NEGOTIATION
+  CONFIRMED
+  REJECTED
+  LOST
+}
+
+enum ReferralSource {
+  DIRECT
+  WHATSAPP
+  COLLEGE
+  REFERRAL_PERSON
+  EXISTING_CLIENT
+  CAMPAIGN
+  OTHER
+  UNKNOWN
+}
+
+enum LeadActivityType {
+  NOTE
+  CALL
+  WHATSAPP
+  MEETING
+  EMAIL
+  STATUS
+  SYSTEM
+}
+
+enum ProjectCategory {
+  SOFTWARE
+  HARDWARE
+  AI_ML
+  IOT
+  RESEARCH
+  OTHER
+}
+
+enum ProjectType {
+  BCA
+  BTECH
+  MCA
+  SOFTWARE_DEVELOPMENT
+  RESEARCH
+  DOCUMENTATION
+  PRESENTATION
+  OTHER
+}
+
+enum ProjectStatus {
+  CONFIRMED
+  AWAITING_ADVANCE
+  PLANNING
+  DEVELOPMENT
+  TESTING
+  DOCUMENTATION
+  READY_FOR_PRESENTATION
+  PRESENTED
+  REVISION_REQUIRED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+}
+
+enum Priority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  COMPLETED
+  BLOCKED
+}
+
+enum ReferralType {
+  INDIVIDUAL
+  STUDENT
+  COLLEGE_STAFF
+  EXISTING_CLIENT
+  AGENCY
+  OTHER
+}
+
+enum ReferralStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CommissionType {
+  PERCENTAGE
+  FIXED
+  CUSTOM
+}
+
+enum CommissionBasis {
+  AGREED_AMOUNT
+  COLLECTED_PAYMENTS
+  CUSTOM_AMOUNT
+}
+
+enum CommissionSource {
+  REFERRAL_DEFAULT
+  PROJECT_SPECIFIC
+}
+
+enum CommissionStatus {
+  PENDING
+  APPROVED
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  BANK_TRANSFER
+  OTHER
+}
+
+enum PaymentType {
+  ADVANCE
+  SECOND_INSTALLMENT
+  THIRD_INSTALLMENT
+  FINAL_PAYMENT
+  CUSTOM_INSTALLMENT
+  REFUND
+}
+
+enum ExpenseCategory {
+  HARDWARE
+  COMPONENTS
+  SOFTWARE
+  API
+  HOSTING
+  TRAVEL
+  DOCUMENTATION
+  PRINTING
+  MISCELLANEOUS
+  OTHER_APPROVED_COST
+}
+
+enum HardwareCostRule {
+  SHARED_LIKE_PROFIT
+  SEPARATE_RATIO
+}
+
+enum WithdrawalKind {
+  PROFIT
+  REIMBURSEMENT
+}
+
+enum TransactionType {
+  PAYMENT
+  EXPENSE
+  COMMISSION_PAYMENT
+  PARTNER_WITHDRAWAL
+}
+
+enum DocumentCategory {
+  ABSTRACT
+  REPORT
+  PRESENTATION
+  SOURCE_FILES
+  CLIENT_DOCUMENT
+  RECEIPT
+  QUOTATION
+  OTHER
+}
+
+enum DocumentStatus {
+  PENDING
+  READY
+}
+
+enum ExtractionStatus {
+  PENDING
+  EXTRACTED
+  SAVED
+  FAILED
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum AbstractStatus {
+  NEEDS_REVIEW
+  APPROVED
+  ARCHIVED
+}
+
+enum GenerationMode {
+  ORIGINAL
+  IMPROVED
+}
+
+enum GeneratedStatus {
+  DRAFT
+  FINAL
+}
+
+enum MessageCategory {
+  PROJECT_ENQUIRY
+  EXISTING_CLIENT
+  PAYMENT_DISCUSSION
+  PROJECT_UPDATE
+  GENERAL_CONVERSATION
+  SPAM
+  UNKNOWN
+}
+
+enum ReviewStatus {
+  PENDING
+  LEAD_CREATED
+  LINKED
+  EXISTING_CLIENT
+  REJECTED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageOrigin {
+  CUSTOMER
+  API
+  BUSINESS_APP
+  MANUAL
+}
+
+enum MessageStatus {
+  RECEIVED
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+}
+
+enum NotificationType {
+  WHATSAPP_ENQUIRY
+  NEW_LEAD
+  FOLLOW_UP_DUE
+  PROJECT_DEADLINE
+  TASK_OVERDUE
+  PAYMENT_RECEIVED
+  PAYMENT_OVERDUE
+  COMMISSION_PENDING
+  READY_FOR_PRESENTATION
+}
+
+// ---------------------------------------------------------------- People and access
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  name               String
+  passwordHash       String
+  role               Role      @default(PARTNER)
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(false)
+  lastLoginAt        DateTime?
+  partnerId          String?   @unique
+  partner            Partner?  @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  sessions                Session[]
+  resetTokens             PasswordResetToken[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
+  activities              ActivityLog[]
+  leadActivities          LeadActivity[]
+  taskComments            TaskComment[]
+  payments                Payment[]
+  expenses                Expense[]
+  withdrawals             PartnerWithdrawal[]
+  settlements             PartnerSettlement[]
+  commissionPayments      CommissionPayment[]
+  commissionApprovals     CommissionApproval[]
+  commissionAdjustments   CommissionAdjustment[]
+  transactions            FinancialTransaction[]
+  documents               Document[]
+  ideas                   Abstract[]
+  generatedAbstracts      GeneratedAbstract[]
+  sentMessages            WhatsAppMessage[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model RateLimit {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
+
+/// One of the two business partners. `position` is 1 or 2.
+model Partner {
+  id        String   @id @default(cuid())
+  position  Int      @unique
+  name      String
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user            User?
+  leads           Lead[]
+  followUps       FollowUp[]
+  tasks           ProjectTask[]
+  allocations     ProjectPartnerAllocation[]
+  withdrawals     PartnerWithdrawal[]
+  settlementLines PartnerSettlementLine[]
+  paidExpenses    Expense[]
+  expenseShares   ExpenseShare[]
+  transactions    FinancialTransaction[]
+}
+
+// ---------------------------------------------------------------- CRM
+
+model College {
+  id           String    @id @default(cuid())
+  name         String
+  nameKey      String    @unique
+  location     String?
+  address      String?
+  contactName  String?
+  contactPhone String?
+  contactEmail String?
+  notes        String?
+  archivedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  departments Department[]
+  clients     Client[]
+  leads       Lead[]
+  projects    Project[]
+  referrals   Referral[]
+}
+
+model Department {
+  id        String  @id @default(cuid())
+  collegeId String
+  college   College @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  name      String
+  nameKey   String
+
+  clients  Client[]
+  leads    Lead[]
+  projects Project[]
+
+  @@unique([collegeId, nameKey])
+}
+
+model Client {
+  id           String      @id @default(cuid())
+  number       Int         @unique @default(autoincrement())
+  name         String
+  phone        String?
+  phoneKey     String?
+  whatsapp     String?
+  whatsappKey  String?
+  email        String?
+  address      String?
+  collegeId    String?
+  college      College?    @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  course       String?
+  academicYear String?
+  notes        String?
+  archivedAt   DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  leads            Lead[]
+  projects         Project[]
+  payments         Payment[]
+  documents        Document[]
+  whatsappContacts WhatsAppContact[]
+  transactions     FinancialTransaction[]
+  generated        GeneratedAbstract[]
+
+  @@index([phoneKey])
+  @@index([whatsappKey])
+  @@index([collegeId])
+  @@index([name])
+}
+
+model Lead {
+  id                String           @id @default(cuid())
+  number            Int              @unique @default(autoincrement())
+  clientName        String
+  phone             String?
+  phoneKey          String?
+  whatsapp          String?
+  whatsappKey       String?
+  email             String?
+  collegeId         String?
+  college           College?         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  departmentId      String?
+  department        Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  course            String?
+  academicYear      String?
+  category          ProjectCategory?
+  projectType       ProjectType?
+  requirements      String?
+  budgetPaise       BigInt?
+  quotedPaise       BigInt?
+  referralSource    ReferralSource   @default(UNKNOWN)
+  referralId        String?
+  referral          Referral?        @relation(fields: [referralId], references: [id], onDelete: Restrict)
+  enquiryDate       DateTime         @db.Date
+  assignedPartnerId String?
+  assignedPartner   Partner?         @relation(fields: [assignedPartnerId], references: [id], onDelete: SetNull)
+  notes             String?
+  status            LeadStatus       @default(NEW)
+  statusReason      String?
+  clientId          String?
+  client            Client?          @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  mergedIntoId      String?
+  mergedInto        Lead?            @relation("LeadMerge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedLeads       Lead[]           @relation("LeadMerge")
+  archivedAt        DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  activities    LeadActivity[]
+  followUps     FollowUp[]
+  documents     Document[]
+  project       Project?
+  conversations WhatsAppConversation[]
+
+  @@index([status])
+  @@index([phoneKey])
+  @@index([whatsappKey])
+  @@index([enquiryDate])
+  @@index([collegeId])
+  @@index([referralId])
+}
+
+model LeadActivity {
+  id         String           @id @default(cuid())
+  leadId     String
+  lead       Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  type       LeadActivityType
+  body       String
+  userId     String?
+  user       User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  occurredAt DateTime         @default(now())
+  createdAt  DateTime         @default(now())
+
+  @@index([leadId, occurredAt])
+}
+
+model FollowUp {
+  id        String    @id @default(cuid())
+  leadId    String
+  lead      Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  dueOn     DateTime  @db.Date
+  note      String?
+  partnerId String?
+  partner   Partner?  @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  doneAt    DateTime?
+  outcome   String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([dueOn, doneAt])
+  @@index([leadId])
+}
+
+// ---------------------------------------------------------------- Referrals and commissions
+
+model Referral {
+  id        String         @id @default(cuid())
+  number    Int            @unique @default(autoincrement())
+  name      String
+  phone     String?
+  phoneKey  String?
+  email     String?
+  collegeId String?
+  college   College?       @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  type      ReferralType   @default(INDIVIDUAL)
+  status    ReferralStatus @default(ACTIVE)
+  notes     String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  rules            ReferralCommissionRule[]
+  leads            Lead[]
+  projects         Project[]
+  commissions      ProjectCommission[]
+  whatsappContacts WhatsAppContact[]
+  conversations    WhatsAppConversation[]
+  transactions     FinancialTransaction[]
+
+  @@index([phoneKey])
+  @@index([collegeId])
+}
+
+/// Rate history. A new rate closes the previous row and inserts a new one.
+model ReferralCommissionRule {
+  id         String          @id @default(cuid())
+  referralId String
+  referral   Referral        @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  type       CommissionType
+  rateBps    Int?
+  fixedPaise BigInt?
+  basis      CommissionBasis @default(AGREED_AMOUNT)
+  startsAt   DateTime        @default(now())
+  endsAt     DateTime?
+
+  commissions ProjectCommission[]
+
+  @@index([referralId, endsAt])
+}
+
+/// The commission rule as it was when the project was confirmed. One row per project and referral.
+model ProjectCommission {
+  id               String                  @id @default(cuid())
+  projectId        String
+  project          Project                 @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  referralId       String
+  referral         Referral                @relation(fields: [referralId], references: [id], onDelete: Restrict)
+  ruleId           String?
+  rule             ReferralCommissionRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  source           CommissionSource        @default(REFERRAL_DEFAULT)
+  type             CommissionType
+  rateBps          Int?
+  fixedPaise       BigInt?
+  basis            CommissionBasis
+  customBasisPaise BigInt?
+  status           CommissionStatus        @default(PENDING)
+  notes            String?
+  snapshotAt       DateTime                @default(now())
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  adjustments CommissionAdjustment[]
+  approvals   CommissionApproval[]
+  payments    CommissionPayment[]
+
+  @@unique([projectId, referralId])
+  @@index([status])
+}
+
+model CommissionAdjustment {
+  id           String            @id @default(cuid())
+  commissionId String
+  commission   ProjectCommission @relation(fields: [commissionId], references: [id], onDelete: Restrict)
+  amountPaise  BigInt
+  reason       String
+  userId       String
+  user         User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt    DateTime          @default(now())
+
+  @@index([commissionId])
+}
+
+/// Signed change to the approved amount. The approved total is the sum of these rows.
+model CommissionApproval {
+  id           String            @id @default(cuid())
+  commissionId String
+  commission   ProjectCommission @relation(fields: [commissionId], references: [id], onDelete: Restrict)
+  amountPaise  BigInt
+  approvedOn   DateTime          @db.Date
+  note         String?
+  userId       String
+  user         User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt    DateTime          @default(now())
+
+  @@index([commissionId])
+}
+
+model CommissionPayment {
+  id             String             @id @default(cuid())
+  number         Int                @unique @default(autoincrement())
+  commissionId   String
+  commission     ProjectCommission  @relation(fields: [commissionId], references: [id], onDelete: Restrict)
+  amountPaise    BigInt
+  paidOn         DateTime           @db.Date
+  method         PaymentMethod
+  reference      String?
+  notes          String?
+  idempotencyKey String             @unique
+  reversalOfId   String?            @unique
+  reversalOf     CommissionPayment? @relation("CommissionPaymentReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversal       CommissionPayment? @relation("CommissionPaymentReversal")
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt      DateTime           @default(now())
+
+  transaction FinancialTransaction?
+
+  @@index([commissionId])
+}
+
+// ---------------------------------------------------------------- Projects
+
+model Project {
+  id               String           @id @default(cuid())
+  number           Int              @unique @default(autoincrement())
+  name             String
+  description      String?
+  category         ProjectCategory
+  projectType      ProjectType      @default(OTHER)
+  clientId         String
+  client           Client           @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  collegeId        String?
+  college          College?         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  departmentId     String?
+  department       Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  course           String?
+  academicYear     String?
+  quotedPaise      BigInt?
+  agreedPaise      BigInt
+  referralSource   ReferralSource   @default(UNKNOWN)
+  referralId       String?
+  referral         Referral?        @relation(fields: [referralId], references: [id], onDelete: Restrict)
+  leadId           String?          @unique
+  lead             Lead?            @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  confirmedOn      DateTime         @db.Date
+  startDate        DateTime?        @db.Date
+  deadline         DateTime?        @db.Date
+  presentationDate DateTime?        @db.Date
+  completedOn      DateTime?        @db.Date
+  status           ProjectStatus    @default(CONFIRMED)
+  priority         Priority         @default(MEDIUM)
+  progress         Int              @default(0)
+  autoProgress     Boolean          @default(true)
+  hardwareCostRule HardwareCostRule @default(SHARED_LIKE_PROFIT)
+  notes            String?
+  githubUrl        String?
+  demoUrl          String?
+  archivedAt       DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  allocations  ProjectPartnerAllocation[]
+  commissions  ProjectCommission[]
+  tasks        ProjectTask[]
+  milestones   Milestone[]
+  installments PaymentInstallment[]
+  payments     Payment[]
+  expenses     Expense[]
+  settlements  PartnerSettlement[]
+  transactions FinancialTransaction[]
+  documents    Document[]
+  activities   ActivityLog[]
+  generated    GeneratedAbstract[]
+
+  @@index([status])
+  @@index([deadline])
+  @@index([confirmedOn])
+  @@index([clientId])
+  @@index([collegeId])
+  @@index([referralId])
+}
+
+model ProjectPartnerAllocation {
+  id          String  @id @default(cuid())
+  projectId   String
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  partnerId   String
+  partner     Partner @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  assigned    Boolean @default(true)
+  shareBps    Int
+  hardwareBps Int
+
+  @@unique([projectId, partnerId])
+}
+
+model ProjectTask {
+  id               String        @id @default(cuid())
+  number           Int           @unique @default(autoincrement())
+  projectId        String?
+  project          Project?      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parentId         String?
+  parent           ProjectTask?  @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks         ProjectTask[] @relation("Subtasks")
+  title            String
+  description      String?
+  assigneeId       String?
+  assignee         Partner?      @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  startDate        DateTime?     @db.Date
+  dueDate          DateTime?     @db.Date
+  priority         Priority      @default(MEDIUM)
+  status           TaskStatus    @default(TODO)
+  estimatedMinutes Int?
+  actualMinutes    Int?
+  completedAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  checklist TaskChecklistItem[]
+  comments  TaskComment[]
+
+  @@index([projectId])
+  @@index([status, dueDate])
+  @@index([assigneeId])
+}
+
+model TaskChecklistItem {
+  id       String      @id @default(cuid())
+  taskId   String
+  task     ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  text     String
+  done     Boolean     @default(false)
+  position Int         @default(0)
+
+  @@index([taskId])
+}
+
+model TaskComment {
+  id        String      @id @default(cuid())
+  taskId    String
+  task      ProjectTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  body      String
+  createdAt DateTime    @default(now())
+
+  @@index([taskId])
+}
+
+model Milestone {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  dueDate     DateTime? @db.Date
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------- Finance (append-only)
+
+/// A planned instalment. Plans can change; money received is recorded in Payment.
+model PaymentInstallment {
+  id          String      @id @default(cuid())
+  projectId   String
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type        PaymentType
+  label       String?
+  amountPaise BigInt
+  dueOn       DateTime?   @db.Date
+  position    Int         @default(0)
+
+  @@index([projectId])
+  @@index([dueOn])
+}
+
+/// Money received (positive) or refunded / reversed (negative).
+model Payment {
+  id             String        @id @default(cuid())
+  number         Int           @unique @default(autoincrement())
+  projectId      String
+  project        Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  clientId       String
+  client         Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  amountPaise    BigInt
+  paidOn         DateTime      @db.Date
+  method         PaymentMethod
+  reference      String?
+  type           PaymentType
+  label          String?
+  notes          String?
+  idempotencyKey String        @unique
+  reversalOfId   String?       @unique
+  reversalOf     Payment?      @relation("PaymentReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversal       Payment?      @relation("PaymentReversal")
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt      DateTime      @default(now())
+
+  transaction FinancialTransaction?
+
+  @@index([projectId])
+  @@index([paidOn])
+  @@index([reference])
+}
+
+/// Project expense, or a general business expense when projectId is null.
+/// paidByPartnerId means a partner paid from their own pocket and is owed the amount.
+model Expense {
+  id              String          @id @default(cuid())
+  number          Int             @unique @default(autoincrement())
+  projectId       String?
+  project         Project?        @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  category        ExpenseCategory
+  description     String
+  amountPaise     BigInt
+  spentOn         DateTime        @db.Date
+  method          PaymentMethod
+  reference       String?
+  notes           String?
+  paidByPartnerId String?
+  paidByPartner   Partner?        @relation(fields: [paidByPartnerId], references: [id], onDelete: Restrict)
+  idempotencyKey  String          @unique
+  reversalOfId    String?         @unique
+  reversalOf      Expense?        @relation("ExpenseReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversal        Expense?        @relation("ExpenseReversal")
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt       DateTime        @default(now())
+
+  transaction FinancialTransaction?
+  receipts    Document[]
+  shares      ExpenseShare[]
+
+  @@index([projectId])
+  @@index([spentOn])
+  @@index([category])
+}
+
+/// How a general expense was charged to the partners, when that rule is switched on.
+model ExpenseShare {
+  id          String  @id @default(cuid())
+  expenseId   String
+  expense     Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  partnerId   String
+  partner     Partner @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  amountPaise BigInt
+
+  @@unique([expenseId, partnerId])
+}
+
+model PartnerWithdrawal {
+  id             String             @id @default(cuid())
+  number         Int                @unique @default(autoincrement())
+  partnerId      String
+  partner        Partner            @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  kind           WithdrawalKind     @default(PROFIT)
+  amountPaise    BigInt
+  withdrawnOn    DateTime           @db.Date
+  method         PaymentMethod
+  reference      String?
+  notes          String?
+  idempotencyKey String             @unique
+  reversalOfId   String?            @unique
+  reversalOf     PartnerWithdrawal? @relation("WithdrawalReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversal       PartnerWithdrawal? @relation("WithdrawalReversal")
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt      DateTime           @default(now())
+
+  transaction FinancialTransaction?
+
+  @@index([partnerId])
+  @@index([withdrawnOn])
+}
+
+/// Freezes a project's profit split up to a date. Each row covers only what earlier rows did not.
+model PartnerSettlement {
+  id                 String           @id @default(cuid())
+  number             Int              @unique @default(autoincrement())
+  projectId          String
+  project            Project          @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  settledOn          DateTime         @db.Date
+  collectedPaise     BigInt
+  hardwareCostPaise  BigInt
+  otherExpensePaise  BigInt
+  otherCostPaise     BigInt
+  commissionPaise    BigInt
+  distributablePaise BigInt
+  hardwareCostRule   HardwareCostRule
+  notes              String?
+  userId             String
+  user               User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt          DateTime         @default(now())
+
+  lines PartnerSettlementLine[]
+
+  @@index([projectId])
+  @@index([settledOn])
+}
+
+model PartnerSettlementLine {
+  id           String            @id @default(cuid())
+  settlementId String
+  settlement   PartnerSettlement @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  partnerId    String
+  partner      Partner           @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  shareBps     Int
+  hardwareBps  Int
+  amountPaise  BigInt
+
+  @@unique([settlementId, partnerId])
+  @@index([partnerId])
+}
+
+/// The ledger. One row per money event, written in the same database transaction as the event.
+model FinancialTransaction {
+  id                  String                @id @default(cuid())
+  number              Int                   @unique @default(autoincrement())
+  type                TransactionType
+  /// Signed: positive is money in, negative is money out.
+  amountPaise         BigInt
+  /// False when a partner paid personally, so business cash did not move.
+  affectsCash         Boolean               @default(true)
+  occurredOn          DateTime              @db.Date
+  description         String
+  method              PaymentMethod
+  reference           String?
+  isReversal          Boolean               @default(false)
+  reversesId          String?               @unique
+  reverses            FinancialTransaction? @relation("LedgerReversal", fields: [reversesId], references: [id], onDelete: Restrict)
+  reversedBy          FinancialTransaction? @relation("LedgerReversal")
+  projectId           String?
+  project             Project?              @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  clientId            String?
+  client              Client?               @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  partnerId           String?
+  partner             Partner?              @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  referralId          String?
+  referral            Referral?             @relation(fields: [referralId], references: [id], onDelete: Restrict)
+  paymentId           String?               @unique
+  payment             Payment?              @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  expenseId           String?               @unique
+  expense             Expense?              @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  commissionPaymentId String?               @unique
+  commissionPayment   CommissionPayment?    @relation(fields: [commissionPaymentId], references: [id], onDelete: Restrict)
+  withdrawalId        String?               @unique
+  withdrawal          PartnerWithdrawal?    @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
+  userId              String
+  user                User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  createdAt           DateTime              @default(now())
+
+  @@index([occurredOn])
+  @@index([type])
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------- Documents and abstracts
+
+model Document {
+  id            String           @id @default(cuid())
+  name          String
+  originalName  String
+  category      DocumentCategory @default(OTHER)
+  mimeType      String
+  sizeBytes     Int
+  checksum      String?
+  storageDriver String
+  storageKey    String           @unique
+  status        DocumentStatus   @default(PENDING)
+  notes         String?
+  projectId     String?
+  project       Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  clientId      String?
+  client        Client?          @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  leadId        String?
+  lead          Lead?            @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  expenseId     String?
+  expense       Expense?         @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  uploadedById  String
+  uploadedBy    User             @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  archivedAt    DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  abstractSource AbstractSourceDocument?
+
+  @@index([projectId])
+  @@index([clientId])
+  @@index([leadId])
+  @@index([expenseId])
+  @@index([status, createdAt])
+}
+
+/// The uploaded abstract and what was read from it. Kept apart from the reusable idea.
+model AbstractSourceDocument {
+  id              String           @id @default(cuid())
+  documentId      String           @unique
+  document        Document         @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  status          ExtractionStatus @default(PENDING)
+  method          String?
+  textHash        String?
+  extractedText   String?
+  draft           Json?
+  excludedDetails Json?
+  error           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  ideas Abstract[]
+
+  @@index([textHash])
+}
+
+/// A reusable project idea.
+model Abstract {
+  id               String                  @id @default(cuid())
+  number           Int                     @unique @default(autoincrement())
+  title            String
+  titleKey         String
+  abstract         String?
+  introduction     String?
+  problemStatement String?
+  objectives       String[]
+  proposedSystem   String?
+  methodology      String?
+  modules          String[]
+  features         String[]
+  technologies     String[]
+  expectedOutcomes String?
+  conclusion       String?
+  references       String[]
+  category         ProjectCategory         @default(SOFTWARE)
+  tags             String[]
+  difficulty       Difficulty              @default(INTERMEDIATE)
+  status           AbstractStatus          @default(NEEDS_REVIEW)
+  reviewFlags      Json?
+  sourceId         String?
+  source           AbstractSourceDocument? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  createdById      String
+  createdBy        User                    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  generated GeneratedAbstract[]
+
+  @@index([status])
+  @@index([titleKey])
+}
+
+model AbstractTemplate {
+  id                String   @id @default(cuid())
+  name              String
+  isDefault         Boolean  @default(false)
+  companyName       String
+  tagline           String?
+  footerText        String?
+  accentColor       String   @default("#9A7B1F")
+  showLogo          Boolean  @default(true)
+  defaultConclusion String?
+  sections          Json
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  generated GeneratedAbstract[]
+}
+
+model GeneratedAbstract {
+  id          String           @id @default(cuid())
+  number      Int              @unique @default(autoincrement())
+  ideaId      String
+  idea        Abstract         @relation(fields: [ideaId], references: [id], onDelete: Restrict)
+  templateId  String
+  template    AbstractTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  title       String
+  mode        GenerationMode   @default(ORIGINAL)
+  content     Json
+  status      GeneratedStatus  @default(DRAFT)
+  projectId   String?
+  project     Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  clientId    String?
+  client      Client?          @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  createdById String
+  createdBy   User             @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([ideaId])
+}
+
+// ---------------------------------------------------------------- WhatsApp
+
+model WhatsAppContact {
+  id          String    @id @default(cuid())
+  /// Phone-based WhatsApp ID. Meta leaves it out for people who use a username and hide their number.
+  waId        String?   @unique
+  /// Business-scoped user ID (BSUID). Present on every new webhook.
+  userId      String?   @unique
+  username    String?
+  phone       String?
+  phoneKey    String?
+  name        String?
+  profileName String?
+  clientId    String?
+  client      Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  referralId  String?
+  referral    Referral? @relation(fields: [referralId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  conversation WhatsAppConversation?
+
+  @@index([phoneKey])
+}
+
+model WhatsAppConversation {
+  id               String          @id @default(cuid())
+  contactId        String          @unique
+  contact          WhatsAppContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  reviewStatus     ReviewStatus    @default(PENDING)
+  category         MessageCategory @default(UNKNOWN)
+  suggestion       Json?
+  classifiedBy     String?
+  classifiedAt     DateTime?
+  referralSource   ReferralSource  @default(UNKNOWN)
+  referralId       String?
+  referral         Referral?       @relation(fields: [referralId], references: [id], onDelete: SetNull)
+  referralEvidence String?
+  leadId           String?
+  lead             Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  notes            String?
+  unread           Int             @default(0)
+  lastMessageAt    DateTime?
+  lastInboundAt    DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  messages WhatsAppMessage[]
+
+  @@index([reviewStatus, lastMessageAt])
+}
+
+model WhatsAppMessage {
+  id             String               @id @default(cuid())
+  conversationId String
+  conversation   WhatsAppConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// Meta's message ID. Unique, so a repeated webhook delivery cannot create a second row.
+  waMessageId    String?              @unique
+  direction      MessageDirection
+  origin         MessageOrigin
+  type           String
+  body           String?
+  mediaId        String?
+  mediaMimeType  String?
+  mediaFilename  String?
+  mediaSha256    String?
+  adReferral     Json?
+  status         MessageStatus
+  error          String?
+  sentById       String?
+  sentBy         User?                @relation(fields: [sentById], references: [id], onDelete: SetNull)
+  sentAt         DateTime
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([conversationId, sentAt])
+}
+
+model WebhookEvent {
+  id          String        @id @default(cuid())
+  provider    String
+  eventKey    String        @unique
+  payload     Json
+  status      WebhookStatus @default(RECEIVED)
+  attempts    Int           @default(0)
+  error       String?
+  receivedAt  DateTime      @default(now())
+  processedAt DateTime?
+
+  @@index([status, receivedAt])
+}
+
+// ---------------------------------------------------------------- System
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String?
+  href      String?
+  dedupeKey String
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+}
+
+model NotificationPreference {
+  id     String           @id @default(cuid())
+  userId String
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type   NotificationType
+  inApp  Boolean          @default(true)
+  email  Boolean          @default(false)
+
+  @@unique([userId, type])
+}
+
+/// Append-only audit trail.
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  action    String
+  entity    String
+  entityId  String
+  summary   String
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([projectId, createdAt])
+  @@index([createdAt])
+}
+
+model IntegrationSetting {
+  key           String    @id
+  config        Json      @default("{}")
+  /// AES-256-GCM ciphertext. Never sent to the browser.
+  secrets       String?
+  lastSuccessAt DateTime?
+  lastError     String?
+  lastErrorAt   DateTime?
+  updatedAt     DateTime  @updatedAt
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model JobRun {
+  name       String   @id
+  lastRunAt  DateTime
+  lastResult String?
+}

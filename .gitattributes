@@ -1,0 +1,3 @@
+# Windows start files keep their line endings, also in a ZIP download
+*.bat -text
+*.ps1 -text
