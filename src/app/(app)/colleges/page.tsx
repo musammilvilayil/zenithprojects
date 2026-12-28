@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Building2, Plus } from "lucide-react";
 import { EmptyState, LinkButton, Money, PageHeader } from "@/components/common";
+import { PeopleTabs } from "@/components/crm/tabs";
 import { DataTable } from "@/components/data-table";
 import { Filters, Pagination } from "@/components/filters";
 import type { Prisma } from "@/generated/prisma/client";
@@ -31,11 +32,12 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
   });
   return (
     <>
-      <PageHeader title="Colleges" description="Where clients study, and the work each college brings.">
+      <PageHeader title="People" description="Where clients study, and the work each college brings.">
         <LinkButton href="/colleges/new">
           <Plus aria-hidden /> New college
         </LinkButton>
       </PageHeader>
+      <PeopleTabs active="colleges" />
       <Filters
         search="Search name, place or contact"
         filters={[

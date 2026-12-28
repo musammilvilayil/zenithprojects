@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { beforeAll, describe, expect, it } from "vitest";
-import { createLead, saveReferral } from "@/actions/crm";
+import { createLead, deleteLead, saveReferral } from "@/actions/crm";
 import { classifyAgain, linkLead, sendReply, setReview, startManualConversation } from "@/actions/whatsapp";
 import { testIntegration } from "@/actions/integrations";
 import { GET, POST } from "@/app/api/webhooks/whatsapp/route";
@@ -111,6 +111,16 @@ describe("Workflow G: webhook to reviewed lead", () => {
     const { id } = await conversationOf("919400000313");
     ok(await linkLead({ conversationId: id, leadId: lead.id }));
     expect((await conversationOf("919400000313")).reviewStatus).toBe("LINKED");
+  });
+
+  it("puts a chat back in the inbox when its lead is deleted", async () => {
+    await post(incoming("wamid.25", "919400000325", "I need a project"));
+    const { id } = await conversationOf("919400000325");
+    const input = { ...leadInput({ clientName: "Deleted Later", phone: "919400000325", referralSource: "WHATSAPP" }), conversationId: id };
+    ok(await deleteLead({ id: ok(await createLead(input)).id }));
+    expect(await conversationOf("919400000325")).toMatchObject({ reviewStatus: "PENDING", leadId: null });
+    // It can become a lead again.
+    ok(await deleteLead({ id: ok(await createLead(input)).id }));
   });
 
   it("names a referral person only on evidence, and otherwise says Unknown", async () => {

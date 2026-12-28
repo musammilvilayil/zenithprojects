@@ -14,7 +14,7 @@ export default async function NewTaskPage({ searchParams }: { searchParams: Prom
   const [partners, project] = await Promise.all([partnerOptions(), params.project ? db.project.findUnique({ where: { id: params.project }, select: { id: true, name: true } }) : null]);
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="New task" back={{ href: "/tasks", label: "Tasks and deadlines" }} />
+      <PageHeader title="New task" back={{ href: "/tasks", label: "Tasks" }} />
       <TaskForm partners={partners} defaults={{ projectId: project?.id ?? "", assigneeId: user.partnerId ?? "" }} labels={project ? { [project.id]: project.name } : {}} />
     </div>
   );

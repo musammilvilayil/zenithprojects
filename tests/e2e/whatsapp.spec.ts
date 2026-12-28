@@ -14,9 +14,9 @@ async function addChat(page: Page, name: string, phone: string, body: string) {
 
 test("the inbox says plainly that WhatsApp is not connected", async ({ page }) => {
   await page.goto("/enquiries/whatsapp");
-  await expect(page.getByText("WhatsApp is awaiting external configuration")).toBeVisible();
+  await expect(page.getByText("WhatsApp is not set up yet")).toBeVisible();
   await page.goto("/integrations");
-  await expect(page.getByText("Awaiting external configuration").first()).toBeVisible();
+  await expect(page.getByText("Not set up").first()).toBeVisible();
 });
 
 test("a chat becomes a lead only after a person says so", async ({ page }) => {
@@ -34,6 +34,19 @@ test("a chat becomes a lead only after a person says so", async ({ page }) => {
   await saved(page, "Enquiry saved");
   await page.goto("/enquiries?q=Chat+Student");
   await expect(page.getByRole("link", { name: "Chat Student" })).toBeVisible();
+
+  await test.step("deleting it asks first, then frees the chat", async () => {
+    await page.getByRole("button", { name: "Delete enquiry from Chat Student" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("link", { name: "Chat Student" })).toBeVisible();
+    await page.getByRole("button", { name: "Delete enquiry from Chat Student" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await saved(page, "Enquiry deleted");
+    await expect(page.getByRole("link", { name: "Chat Student" })).toHaveCount(0);
+    await page.goto("/enquiries/whatsapp?q=Chat+Student");
+    await page.getByRole("link", { name: /Chat Student/ }).first().click();
+    await expect(page.getByRole("link", { name: "Create lead" })).toBeVisible();
+  });
 });
 
 test("a rejected chat creates no lead", async ({ page }) => {

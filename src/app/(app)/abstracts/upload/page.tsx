@@ -10,7 +10,7 @@ export default async function UploadAbstractPage() {
   await requireUser("abstracts.manage");
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Upload an abstract" back={{ href: "/abstracts", label: "Abstract Manager" }} description="The app reads the project idea and leaves out college, student, guide and register details. You check the result before it is saved." />
+      <PageHeader title="Upload an abstract" back={{ href: "/abstracts", label: "Abstracts" }} description="The app reads the project idea and leaves out college, student, guide and register details. You check the result before it is saved." />
       <Panel>
         <AbstractUpload limitMb={env.uploadMaxBytes / 1024 / 1024} />
       </Panel>

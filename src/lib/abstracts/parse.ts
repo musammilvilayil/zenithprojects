@@ -113,14 +113,19 @@ export function parseAbstract(text: string): ParsedAbstract {
   // "Project Abstract" on a cover page is followed by more cover page, so it does not count as the start.
   const first = lines.findIndex((line, index) => {
     const heading = matchHeading(line);
-    if (!heading) return false;
+    // "Guide: Dr. A. Kumar" reads like a heading, but it is still the cover page.
+    if (!heading || isCoverLine(line)) return false;
     const section = sectionAfter(lines, index + 1);
     if (section.slice(0, 15).some(isCoverLine)) return false;
     return heading.rest.length > 40 || section.join(" ").trim().length > 60 || (heading.key !== null && isList(heading.key));
   });
   const cover = first === -1 ? lines.slice(0, Math.min(lines.length, 25)) : lines.slice(0, first);
-  const body = first === -1 ? lines.slice(cover.length) : lines.slice(first);
+  const whole = first === -1 ? lines.slice(cover.length) : lines.slice(first);
+  const end = signatureStart(whole);
+  const body = whole.slice(0, end);
   const front = scrubFrontMatter(cover);
+  const back = scrubFrontMatter(whole.slice(end));
+  for (const key of ["excluded", "people", "institutions"] as const) (front[key] as unknown[]).push(...back[key]);
   const flags: ReviewFlags = {};
   const content = emptyContent();
   const excluded: Excluded[] = [...front.excluded];
@@ -189,6 +194,16 @@ export function parseAbstract(text: string): ParsedAbstract {
 
 const unmarkSingle = (value: string) => (/^[-•●▪◦*➢✓❖]\s+/.test(value) ? `• ${value.replace(/^[-•●▪◦*➢✓❖]\s+/, "")}` : value);
 
+/** Some abstracts name the students and the guide at the very end. Returns where that part starts. */
+function signatureStart(lines: readonly string[]): number {
+  for (let index = Math.max(0, lines.length - 25); index < lines.length; index++) {
+    if (!isCoverLine(lines[index]!)) continue;
+    const tail = lines.slice(index);
+    if (!tail.some((line) => !isCoverLine(line) && matchHeading(line)?.key) && !scrubFrontMatter(tail).kept.length) return index;
+  }
+  return lines.length;
+}
+
 function sectionAfter(lines: readonly string[], from: number): string[] {
   const end = lines.findIndex((line, index) => index >= from && matchHeading(line) !== null);
   return lines.slice(from, end === -1 ? undefined : end);
@@ -215,7 +230,7 @@ function findTitle(lines: readonly string[]): { title: string | null; certain: b
 const SMALL = new Set(["a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "using", "via", "with"]);
 const SHORT_WORDS = /^(?:AI|ML|IOT|IoT|BCA|MCA|AR|VR|UI|UX|API|SQL|PHP|GPS|GSM|RFID|NFC|LED|LCD|NLP|CNN|RNN|LSTM|OCR|ERP|CRM|QR|SMS|PCB|UAV|EEG|ECG|DNA|3D|2D)$/i;
 
-function tidyTitle(value: string): string {
+export function tidyTitle(value: string): string {
   const title = value.replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").replace(/\s+/g, " ").trim();
   if (title !== title.toUpperCase() || !/\p{L}{4}/u.test(title)) return title;
   return title

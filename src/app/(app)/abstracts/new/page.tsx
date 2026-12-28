@@ -10,7 +10,7 @@ export default async function NewIdeaPage() {
   await requireUser("abstracts.manage");
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="New idea" back={{ href: "/abstracts", label: "Abstract Manager" }} />
+      <PageHeader title="New idea" back={{ href: "/abstracts", label: "Abstracts" }} />
       <IdeaForm defaults={ideaDefaults({}, { status: "APPROVED" })} />
     </div>
   );

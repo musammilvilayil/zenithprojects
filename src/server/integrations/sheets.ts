@@ -21,7 +21,7 @@ async function accessToken(clientEmail: string, privateKey: string): Promise<str
   try {
     signature = createSign("RSA-SHA256").update(claim).sign(privateKey.replace(/\\n/g, "\n"), "base64url");
   } catch {
-    throw new AppError("The service account private key is not valid. Paste the whole private_key value.", "NOT_CONFIGURED");
+    throw new AppError("The key in the service account file is not valid. Paste the whole file again.", "NOT_CONFIGURED");
   }
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",

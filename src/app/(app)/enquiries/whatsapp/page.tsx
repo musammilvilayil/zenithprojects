@@ -57,10 +57,10 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
           <Notice
             tone="warning"
             className="mb-4"
-            title="WhatsApp is awaiting external configuration"
+            title="WhatsApp is not set up yet"
             action={
               <LinkButton href="/integrations#whatsapp" size="sm" variant="outline">
-                Open Integrations
+                Set up WhatsApp
               </LinkButton>
             }
           >

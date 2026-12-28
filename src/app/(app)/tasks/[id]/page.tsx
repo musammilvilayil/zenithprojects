@@ -27,7 +27,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     partnerOptions(),
   ]);
   if (!task) notFound();
-  const back = task.parent ? { href: `/tasks/${task.parent.id}`, label: task.parent.title } : task.project ? { href: `/projects/${task.project.id}?tab=tasks`, label: task.project.name } : { href: "/tasks", label: "Tasks and deadlines" };
+  const back = task.parent ? { href: `/tasks/${task.parent.id}`, label: task.parent.title } : task.project ? { href: `/projects/${task.project.id}?tab=tasks`, label: task.project.name } : { href: "/tasks", label: "Tasks" };
   const done = task.status === "COMPLETED";
   return (
     <>

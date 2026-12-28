@@ -14,7 +14,7 @@ export default async function TemplatePage() {
   const template = await db.abstractTemplate.findFirstOrThrow({ where: { isDefault: true } });
   return (
     <>
-      <PageHeader title="Abstract Manager" description="The look and order of every Zenith abstract. The logo comes from Settings." />
+      <PageHeader title="Abstracts" description="The look and order of every Zenith abstract. The logo comes from Settings." />
       <AbstractTabs active="template" />
       <TemplateEditor
         initial={{

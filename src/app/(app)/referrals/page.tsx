@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Handshake, Plus } from "lucide-react";
 import { EmptyState, LinkButton, Money, PageHeader, Stat, Tag } from "@/components/common";
+import { PeopleTabs } from "@/components/crm/tabs";
 import { DataTable } from "@/components/data-table";
 import { Filters, Pagination } from "@/components/filters";
 import type { Prisma } from "@/generated/prisma/client";
@@ -44,7 +45,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
   const filtered = Object.keys(params).some((key) => key !== "page");
   return (
     <>
-      <PageHeader title="Referrals" description="People who send you work, and what each one has earned.">
+      <PageHeader title="People" description="People who send you work, and what each one has earned.">
         <LinkButton href="/finance/commissions" variant="outline">
           All commissions
         </LinkButton>
@@ -52,6 +53,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
           <Plus aria-hidden /> New referral person
         </LinkButton>
       </PageHeader>
+      <PeopleTabs active="referrals" />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Commission earned" value={<Money value={everyone.earned} />} />
         <Stat label="Waiting for approval" value={<Money value={everyone.awaitingApproval} />} tone={everyone.awaitingApproval > 0n ? "warning" : undefined} href="/finance/commissions?status=PENDING" />

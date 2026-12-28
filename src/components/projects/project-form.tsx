@@ -3,6 +3,7 @@
 import { createProject, updateProject } from "@/actions/projects";
 import { collegeFields, commissionFields, referralFields } from "@/components/crm/fields";
 import { AutoForm, type Field, type Values } from "@/components/form/auto-form";
+import { AbstractFill, type AbstractFile } from "./abstract-fill";
 import { HARDWARE_CATEGORIES, HARDWARE_RULE, options, PRIORITY, PROJECT_CATEGORY, PROJECT_STATUS, PROJECT_TYPE, REFERRAL_SOURCE, type Option } from "@/lib/labels";
 import { projectSchema, projectUpdateSchema } from "@/lib/schemas/projects";
 
@@ -18,7 +19,15 @@ const rest = (value: unknown) => {
   return Number.isFinite(share) && share >= 0 && share <= 100 && String(value ?? "").trim() ? `${Math.round((100 - share) * 100) / 100}%` : "the rest";
 };
 
-export function ProjectForm({ id, defaults, labels, partners, shares }: { id?: string; defaults: Values; labels?: Record<string, string | null | undefined>; partners: Option[]; shares: ShareDefaults }) {
+export interface AbstractOptions {
+  limitMb: number;
+  /** Readable files already attached to the enquiry. */
+  files: AbstractFile[];
+  /** Choices that came with the enquiry, which the abstract must not change. */
+  chosen: string[];
+}
+
+export function ProjectForm({ id, defaults, labels, partners, shares, abstract }: { id?: string; defaults: Values; labels?: Record<string, string | null | undefined>; partners: Option[]; shares: ShareDefaults; abstract?: AbstractOptions }) {
   const [first, second] = [partners[0]?.label ?? "Partner 1", partners[1]?.label ?? "Partner 2"];
   const client: Field[] = id
     ? [{ name: "clientId", label: "Client", type: "combo", source: "clients", required: true, full: true }]
@@ -26,8 +35,21 @@ export function ProjectForm({ id, defaults, labels, partners, shares }: { id?: s
         { name: "client", label: "Client", type: "combo", source: "clients", allowNew: true, required: true, full: true, placeholder: "Choose a client or type a new name" },
         { name: "clientPhone", label: "Client's phone number", type: "tel", show: (values) => isNew(values.client) },
       ];
+  // A new project follows the profit rule of its category until someone sets its own.
+  const shareFor = (category: unknown, values: Values) => (!id && [shares.software, shares.hardware].includes(String(values.share1)) ? { share1: HARDWARE_CATEGORIES.includes(String(category)) ? shares.hardware : shares.software } : undefined);
   return (
     <AutoForm
+      intro={
+        abstract &&
+        ((form) => (
+          <AbstractFill
+            {...abstract}
+            form={{ ...form, fill: (values, names) => form.fill({ ...values, ...(values.category ? shareFor(values.category, form.getValues()) : {}) }, names) }}
+            defaults={defaults}
+            leadId={defaults.leadId ? String(defaults.leadId) : undefined}
+          />
+        ))
+      }
       schema={id ? projectUpdateSchema : projectSchema}
       defaults={defaults}
       labels={labels}
@@ -45,8 +67,7 @@ export function ProjectForm({ id, defaults, labels, partners, shares }: { id?: s
               label: "Category",
               type: "select",
               options: options(PROJECT_CATEGORY),
-              // A new project follows the profit rule of its category until someone sets its own.
-              onSet: (value, values) => (!id && [shares.software, shares.hardware].includes(String(values.share1)) ? { share1: HARDWARE_CATEGORIES.includes(String(value)) ? shares.hardware : shares.software } : undefined),
+              onSet: shareFor,
             },
             { name: "projectType", label: "Type", type: "select", options: options(PROJECT_TYPE) },
             { name: "description", label: "Description", type: "textarea", rows: 4 },

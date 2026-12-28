@@ -4,7 +4,8 @@ import Link from "next/link";
 import { setLeadStatus } from "@/actions/crm";
 import { Board } from "@/components/board";
 import { EmptyState, LinkButton, Money, PageHeader, Tag } from "@/components/common";
-import { DataTable } from "@/components/data-table";
+import { DeleteLeadButton } from "@/components/crm/lead-actions";
+import { DataTable, RowActions } from "@/components/data-table";
 import { Filters, Pagination, ViewSwitch } from "@/components/filters";
 import { EnquiryTabs } from "@/components/crm/tabs";
 import { formatDay, relativeDay, toDay, today } from "@/lib/dates";
@@ -21,6 +22,7 @@ const include = {
   college: { select: { name: true } },
   referral: { select: { name: true } },
   assignedPartner: { select: { name: true } },
+  project: { select: { id: true } },
   followUps: { where: { doneAt: null }, orderBy: { dueOn: "asc" as const }, take: 1, select: { dueOn: true } },
 };
 const PER_COLUMN = 50;
@@ -143,6 +145,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
               { key: "quoted", header: "Quoted", align: "right", cell: (lead) => <Money value={lead.quotedPaise} /> },
               { key: "follow", header: "Follow-up", cell: followUp },
               { key: "date", header: "Enquired", cell: (lead) => formatDay(lead.enquiryDate), mobile: "hidden" },
+              { key: "actions", header: "Actions", align: "right", cell: (lead) => (lead.project ? <span className="text-faint">In projects</span> : <RowActions><DeleteLeadButton id={lead.id} name={lead.clientName} /></RowActions>) },
             ]}
           />
           <Pagination page={page} pages={pages} total={total} noun={total === 1 ? "enquiry" : "enquiries"} />

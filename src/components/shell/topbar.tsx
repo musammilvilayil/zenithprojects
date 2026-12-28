@@ -14,7 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import { initials } from "@/lib/text";
-import { NAV } from "./nav";
+import { PAGES } from "./nav";
 
 const QUICK = [
   { href: "/enquiries/new", label: "New enquiry", icon: Inbox },
@@ -88,7 +88,7 @@ export function GlobalSearch() {
   }, [query]);
 
   const text = query.trim();
-  const pages = NAV.flatMap((group) => group.items).filter((item) => !text || item.label.toLowerCase().includes(text.toLowerCase()));
+  const pages = PAGES.filter((item) => !text || item.label.toLowerCase().includes(text.toLowerCase()));
   const shown = text.length < 2 ? [] : hits;
   const go = (href: string) => {
     setOpen(false);
@@ -126,7 +126,7 @@ export function GlobalSearch() {
               {pages.length > 0 && (
                 <CommandGroup heading="Go to">
                   {pages.map((item) => (
-                    <CommandItem key={item.href} value={`page:${item.href}`} onSelect={() => go(item.href)}>
+                    <CommandItem key={item.label} value={`page:${item.label}`} onSelect={() => go(item.href)}>
                       <item.icon aria-hidden /> {item.label}
                     </CommandItem>
                   ))}

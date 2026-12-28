@@ -169,6 +169,16 @@ describe("Secrets and requests", () => {
     expect((await getIntegration("ai")).apiKey).toBeUndefined();
   });
 
+  it("takes a whole Google key file and a spreadsheet link, and says what is still missing", async () => {
+    await signIn();
+    const save = (values: Record<string, string>) => integrations.saveIntegration({ key: "googleSheets", values, clear: [] });
+    expect(await save({ privateKey: '{ "type": "service_account", "private_key": "cut off' })).toMatchObject({ ok: false, fields: { privateKey: "Paste the whole file" } });
+    expect(ok(await save({ spreadsheetId: "https://docs.google.com/spreadsheets/d/1AbC_d-9/edit?gid=0#gid=0" })).missing).toEqual(["Service account key file", "Service account email"]);
+    expect(ok(await save({ privateKey: JSON.stringify({ type: "service_account", client_email: "sync@example.iam.gserviceaccount.com", private_key: "key-from-file" }) })).missing).toEqual([]);
+    expect(await getIntegration("googleSheets")).toEqual({ clientEmail: "sync@example.iam.gserviceaccount.com", privateKey: "key-from-file", spreadsheetId: "1AbC_d-9" });
+    expect(JSON.stringify(await describeIntegration("googleSheets"))).not.toContain("key-from-file");
+  });
+
   it("blocks uploads started from another site", async () => {
     await signIn();
     const send = (headers: Record<string, string>) => uploads.POST(new Request("http://localhost:3101/api/uploads", { method: "POST", headers, body: JSON.stringify({ name: "a.txt", size: 1 }) }) as never);

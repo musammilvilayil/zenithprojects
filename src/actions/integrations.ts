@@ -11,7 +11,7 @@ import { AppError } from "@/server/errors";
 import { sendEmail } from "@/server/integrations/email";
 import { buildSheets } from "@/server/integrations/export-data";
 import { syncSheets, testSheets } from "@/server/integrations/sheets";
-import { INTEGRATIONS, recordFailure, recordSuccess, requireIntegration, saveIntegration as save, type IntegrationKey } from "@/server/integrations/store";
+import { getIntegration, INTEGRATIONS, missingFields, recordFailure, recordSuccess, requireIntegration, saveIntegration as save, type IntegrationKey } from "@/server/integrations/store";
 import { enforce } from "@/server/rate-limit";
 import { testWhatsApp } from "@/server/whatsapp/client";
 import { finishCoexistence } from "@/server/whatsapp/onboarding";
@@ -22,7 +22,7 @@ export const saveIntegration = action("integrations.manage", z.object({ key, val
   const changed = await save(input.key, input.values, input.clear);
   // Field names only. Values, secret or not, stay out of the log.
   if (changed.length) await audit(db, { userId: user.id, action: "integration.updated", entity: "Integration", entityId: input.key, summary: `Changed ${INTEGRATIONS[input.key].name} settings: ${changed.join(", ")}` });
-  return { changed: changed.length };
+  return { changed: changed.length, missing: missingFields(input.key, await getIntegration(input.key)) };
 });
 
 const TESTS: Record<IntegrationKey, (email: string) => Promise<string>> = {

@@ -138,6 +138,8 @@ export async function createProject(input: ProjectInput, userId: string): Promis
         after: { status: "CONFIRMED", project: code("project", project.number) },
       });
     }
+    // The abstract the form was filled in from. With an enquiry it moved over with the other files above.
+    if (input.abstractId) await tx.document.updateMany({ where: { id: input.abstractId, status: "READY", category: "ABSTRACT", projectId: null, leadId: null }, data: { projectId: project.id, clientId } });
     await audit(tx, {
       userId,
       action: "project.created",

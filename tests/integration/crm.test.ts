@@ -112,6 +112,27 @@ describe("Editing and deleting", () => {
     expect(fails(await deleteLead({ id: used.leadId! })).code).toBe("CONFLICT");
   });
 
+  it("deletes an enquiry with its notes, its merged duplicates and its notifications", async () => {
+    const kept = ok(await createLead(leadInput({ clientName: "Delete Me", phone: "9447066661" })));
+    const twin = ok(await createLead(leadInput({ clientName: "Delete Twin", phone: "9447066662" })));
+    const third = ok(await createLead(leadInput({ clientName: "Delete Third", phone: "9447066663" })));
+    ok(await addLeadActivity({ leadId: kept.id, type: "NOTE", body: "Called once" }));
+    ok(await addFollowUp({ leadId: kept.id, dueOn: today(), note: "Call back", partnerId: "" }));
+    ok(await mergeLeads({ keepId: twin.id, mergeId: third.id }));
+    ok(await mergeLeads({ keepId: kept.id, mergeId: twin.id }));
+    const ids = [kept.id, twin.id, third.id];
+    const links = { href: { in: ids.map((id) => `/enquiries/${id}`) } };
+    expect(await db.notification.count({ where: links })).toBeGreaterThan(0);
+
+    ok(await deleteLead({ id: kept.id }));
+    expect(await db.lead.count({ where: { id: { in: ids } } })).toBe(0);
+    expect(await db.leadActivity.count({ where: { leadId: { in: ids } } })).toBe(0);
+    expect(await db.followUp.count({ where: { leadId: { in: ids } } })).toBe(0);
+    expect(await db.notification.count({ where: links })).toBe(0);
+    expect(await db.activityLog.findFirstOrThrow({ where: { entityId: kept.id, action: "lead.deleted" } })).toMatchObject({ userId: world.owner, before: { clientName: "Delete Me" } });
+    expect(fails(await deleteLead({ id: kept.id })).code).toBe("NOT_FOUND");
+  });
+
   it("validates on the server and names the field", async () => {
     expect(fails(await createLead(leadInput({ clientName: "", phone: "12" }))).fields).toMatchObject({ clientName: expect.any(String), phone: expect.any(String) });
     expect(fails(await createLead(leadInput({ phone: "9447055555", referralSource: "REFERRAL_PERSON" }))).fields).toHaveProperty("referralId");

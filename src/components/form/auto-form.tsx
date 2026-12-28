@@ -52,6 +52,12 @@ export interface FieldGroup {
   after?: (values: Values) => ReactNode;
 }
 
+/** Lets a part above the fields read and fill in the form. */
+export interface FormHandle {
+  getValues: () => Values;
+  fill: (values: Values, labels?: Record<string, string>) => void;
+}
+
 export interface AutoFormProps<Output> {
   schema: z.ZodType;
   groups: FieldGroup[];
@@ -67,6 +73,7 @@ export interface AutoFormProps<Output> {
   labels?: Record<string, string | null | undefined>;
   compact?: boolean;
   destructive?: boolean;
+  intro?: (form: FormHandle) => ReactNode;
 }
 
 /** A fresh key for every opened form. Saving the same form twice is then recognised by the server. */
@@ -74,19 +81,27 @@ export function newKey(): string {
   return [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export function AutoForm<Output>({ schema, groups, defaults, action, submitLabel, successMessage, onSuccess, redirectTo, onCancel, labels = {}, compact, destructive }: AutoFormProps<Output>) {
+export function AutoForm<Output>({ schema, groups, defaults, action, submitLabel, successMessage, onSuccess, redirectTo, onCancel, labels: known = {}, compact, destructive, intro }: AutoFormProps<Output>) {
   const router = useRouter();
   const formId = useId();
   const [initial] = useState<Values>(defaults);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{ message: string; raw: Values } | null>(null);
-  const { control, handleSubmit, setError, setValue, getValues } = useForm<FieldValues>({
+  const { control, handleSubmit, setError, setValue, getValues, clearErrors } = useForm<FieldValues>({
     // The raw text goes to the server, which parses it again with the same schema.
     resolver: zodResolver(schema as never, undefined, { raw: true }) as unknown as Resolver<FieldValues>,
     defaultValues: initial,
   });
   const values = useWatch({ control }) as Values;
+  const [added, setAdded] = useState<Record<string, string>>({});
+  const labels = { ...known, ...added };
+
+  function fill(next: Values, names: Record<string, string> = {}) {
+    setAdded((current) => ({ ...current, ...names }));
+    for (const [name, value] of Object.entries(next)) setValue(name, value, { shouldDirty: true });
+    clearErrors(Object.keys(next));
+  }
 
   async function run(raw: Values, confirmed: boolean) {
     setPending(true);
@@ -116,6 +131,7 @@ export function AutoForm<Output>({ schema, groups, defaults, action, submitLabel
   const visible = groups.filter((group) => group.show?.(values) ?? true);
   return (
     <form id={formId} noValidate onSubmit={handleSubmit((raw) => run(raw, false), () => setProblem("Check the highlighted fields."))} className="flex flex-col gap-6">
+      {intro?.({ getValues, fill })}
       {visible.map((group, index) => (
         <fieldset key={group.title ?? index} className={cn("min-w-0", !compact && "rounded-xl border bg-surface p-4 sm:p-5")}>
           {group.title && <legend className={cn("text-sm font-semibold", !compact && "float-left mb-4 w-full")}>{group.title}</legend>}

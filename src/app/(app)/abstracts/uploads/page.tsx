@@ -21,7 +21,7 @@ export default async function UploadsPage({ searchParams }: { searchParams: Prom
   const rows = await db.abstractSourceDocument.findMany({ orderBy: { createdAt: "desc" }, skip, take, include: { document: { select: { name: true, uploadedBy: { select: { name: true } } } }, ideas: { select: { title: true }, take: 1 } } });
   return (
     <>
-      <PageHeader title="Abstract Manager" description="The original files. They stay private and are never sent to clients.">
+      <PageHeader title="Abstracts" description="The original files. They stay private and are never sent to clients.">
         <LinkButton href="/abstracts/upload">
           <Upload aria-hidden /> Upload abstract
         </LinkButton>

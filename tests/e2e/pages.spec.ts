@@ -5,18 +5,22 @@ const MENU: [string, string][] = [
   ["Dashboard", "/"],
   ["Enquiries", "/enquiries"],
   ["Projects", "/projects"],
-  ["Tasks & Deadlines", "/tasks"],
-  ["Clients", "/clients"],
-  ["Colleges", "/colleges"],
-  ["Referrals", "/referrals"],
+  ["Tasks", "/tasks"],
+  ["People", "/clients"],
   ["Finance", "/finance"],
-  ["Expenses", "/expenses"],
-  ["Partner Accounts", "/partners"],
-  ["Abstract Manager", "/abstracts"],
+  ["Abstracts", "/abstracts"],
   ["Documents", "/documents"],
   ["Reports", "/reports"],
-  ["Integrations", "/integrations"],
   ["Settings", "/settings"],
+];
+
+/** Sections that share a menu item and are opened with its tabs. */
+const TABS: [string, string, string][] = [
+  ["People", "Colleges", "/colleges"],
+  ["People", "Referrals", "/referrals"],
+  ["Finance", "Expenses", "/expenses"],
+  ["Finance", "Partner accounts", "/partners"],
+  ["Settings", "Integrations", "/integrations"],
 ];
 
 const OTHERS = [
@@ -33,7 +37,7 @@ test("every page opens without errors and fits the screen", async ({ page }) => 
   const links = page.locator('main a[href^="/reports/"]');
   await expect(links).toHaveCount(14);
   const reports = await links.evaluateAll((items) => items.map((item) => new URL((item as HTMLAnchorElement).href).pathname));
-  for (const path of [...MENU.map(([, href]) => href), ...OTHERS, ...reports]) {
+  for (const path of [...MENU.map(([, href]) => href), ...TABS.map(([, , href]) => href), ...OTHERS, ...reports]) {
     const before = problems.length;
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }), path).toHaveCount(1);
@@ -46,12 +50,25 @@ test("every page opens without errors and fits the screen", async ({ page }) => 
   expect(wide).toEqual([]);
 });
 
-test("the menu reaches every section", async ({ page, isMobile }) => {
+test("the menu and its tabs reach every section", async ({ page, isMobile }) => {
   await page.goto("/");
-  for (const [label, href] of MENU) {
+  const menu = async (label: string) => {
     if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label }).click();
-    await page.waitForURL((url) => url.pathname === href || (href === "/settings" && url.pathname.startsWith(href)));
+    return page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label });
+  };
+  for (const [label, href] of MENU) {
+    await (await menu(label)).click();
+    await page.waitForURL((url) => url.pathname === href);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+  for (const [item, tab, href] of TABS) {
+    await (await menu(item)).click();
+    await page.getByRole("navigation", { name: `${item} sections` }).getByRole("link", { name: tab }).click();
+    await page.waitForURL((url) => url.pathname === href);
+    await expect(page.getByRole("navigation", { name: `${item} sections` }).getByRole("link", { name: tab })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("navigation", { name: `${item} sections` }).getByRole("link", { name: tab })).toBeInViewport({ ratio: 0.9 });
+    // The menu still shows where you are.
+    await expect(await menu(item)).toHaveAttribute("aria-current", "page");
+    if (isMobile) await page.keyboard.press("Escape");
   }
 });

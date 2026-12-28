@@ -13,6 +13,10 @@ export interface FieldDefinition {
   required?: boolean;
   hint?: string;
   multiline?: boolean;
+  /** Kept out of the way, because most setups never touch it. */
+  advanced?: boolean;
+  /** Any random text will do, so the form offers to make one. */
+  invent?: boolean;
   options?: { value: string; label: string }[];
 }
 
@@ -28,23 +32,23 @@ export type IntegrationKey = "whatsapp" | "ai" | "googleSheets" | "email" | "sto
 export const INTEGRATIONS: Record<IntegrationKey, IntegrationDefinition> = {
   whatsapp: {
     key: "whatsapp",
-    name: "WhatsApp Business Platform",
+    name: "WhatsApp Business",
     purpose: "Receives enquiries through Meta's official Cloud API and sends replies.",
     fields: [
       { key: "accessToken", label: "Access token", env: "WHATSAPP_ACCESS_TOKEN", secret: true, required: true, hint: "A permanent system-user token, or the token from coexistence onboarding." },
       { key: "phoneNumberId", label: "Phone number ID", env: "WHATSAPP_PHONE_NUMBER_ID", required: true, hint: "Not the phone number itself. It is on the API setup page in the Meta dashboard." },
       { key: "businessAccountId", label: "WhatsApp Business Account ID", env: "WHATSAPP_BUSINESS_ACCOUNT_ID", required: true },
-      { key: "appId", label: "Meta app ID", env: "WHATSAPP_APP_ID" },
+      { key: "appId", label: "Meta app ID", env: "WHATSAPP_APP_ID", advanced: true, hint: "Only needed to keep the number on the Business App too." },
       { key: "appSecret", label: "Meta app secret", env: "WHATSAPP_APP_SECRET", secret: true, required: true, hint: "Used to check that webhooks really come from Meta." },
-      { key: "verifyToken", label: "Webhook verify token", env: "WHATSAPP_VERIFY_TOKEN", secret: true, required: true, hint: "Any long random text. Enter the same value in the Meta dashboard." },
-      { key: "configId", label: "Embedded Signup configuration ID", env: "WHATSAPP_CONFIG_ID", hint: "Only needed for coexistence onboarding." },
-      { key: "graphVersion", label: "Graph API version", env: "WHATSAPP_GRAPH_VERSION", hint: "Leave empty for v27.0." },
+      { key: "verifyToken", label: "Webhook verify token", env: "WHATSAPP_VERIFY_TOKEN", secret: true, required: true, invent: true, hint: "Any long random text. Meta asks for the same one." },
+      { key: "configId", label: "Embedded Signup configuration ID", env: "WHATSAPP_CONFIG_ID", advanced: true, hint: "Only needed to keep the number on the Business App too. Meta must approve the app as a Tech Provider or Solution Partner first." },
+      { key: "graphVersion", label: "Graph API version", env: "WHATSAPP_GRAPH_VERSION", advanced: true, hint: "Leave empty for v27.0." },
     ],
   },
   ai: {
     key: "ai",
     name: "AI provider",
-    purpose: "Suggests message categories, reads abstracts and rewrites them. Suggestions always need a person's review.",
+    purpose: "Suggests message categories, reads abstracts and rewrites them. Without it, built-in rules do the first two. A person always reviews the result.",
     fields: [
       {
         key: "provider",
@@ -57,17 +61,17 @@ export const INTEGRATIONS: Record<IntegrationKey, IntegrationDefinition> = {
         ],
       },
       { key: "apiKey", label: "API key", env: "AI_API_KEY", secret: true, required: true },
-      { key: "model", label: "Model", env: "AI_MODEL", hint: "Leave empty for claude-opus-5-5 or gemini-flash-latest." },
+      { key: "model", label: "Model", env: "AI_MODEL", advanced: true, hint: "Leave empty for claude-opus-5-5 or gemini-flash-latest." },
     ],
   },
   googleSheets: {
     key: "googleSheets",
     name: "Google Sheets",
-    purpose: "Copies leads, referrals, projects, payments, expenses and commissions to a spreadsheet. The database stays the source of truth.",
+    purpose: "Copies leads, referrals, projects, payments, expenses and commissions to a spreadsheet. Changes made in the sheet do not come back.",
     fields: [
-      { key: "clientEmail", label: "Service account email", env: "GOOGLE_SERVICE_ACCOUNT_EMAIL", required: true },
-      { key: "privateKey", label: "Service account private key", env: "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", secret: true, required: true, multiline: true, hint: "The private_key value from the JSON key file." },
-      { key: "spreadsheetId", label: "Spreadsheet ID", env: "GOOGLE_SHEETS_SPREADSHEET_ID", required: true, hint: "The long part of the spreadsheet's address between /d/ and /edit." },
+      { key: "privateKey", label: "Service account key file", env: "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", secret: true, required: true, multiline: true, hint: "Everything in the JSON file, from { to }." },
+      { key: "spreadsheetId", label: "Spreadsheet link", env: "GOOGLE_SHEETS_SPREADSHEET_ID", required: true, hint: "Copy it from the address bar while the spreadsheet is open." },
+      { key: "clientEmail", label: "Service account email", env: "GOOGLE_SERVICE_ACCOUNT_EMAIL", required: true, advanced: true, hint: "Filled in from the key file." },
     ],
   },
   email: {
@@ -82,7 +86,7 @@ export const INTEGRATIONS: Record<IntegrationKey, IntegrationDefinition> = {
   storage: {
     key: "storage",
     name: "Cloud storage",
-    purpose: "Keeps uploaded files private. Set through environment variables only, because it must be known before the first upload.",
+    purpose: "Keeps uploaded files private. It is set on the server, not here.",
     fields: [
       { key: "driver", label: "Driver", env: "STORAGE_DRIVER", hint: "local or supabase" },
       { key: "url", label: "Supabase URL", env: "SUPABASE_URL" },
@@ -176,9 +180,30 @@ export async function describeIntegration(key: IntegrationKey): Promise<Integrat
   };
 }
 
+/** Accepts what people actually copy: the whole Google key file and the spreadsheet's full address. */
+function tidy(key: IntegrationKey, input: Record<string, string>): Record<string, string> {
+  if (key !== "googleSheets") return input;
+  const next = { ...input };
+  const id = /\/spreadsheets\/d\/([\w-]+)/.exec(next.spreadsheetId ?? "")?.[1];
+  if (id) next.spreadsheetId = id;
+  if (next.privateKey?.trim().startsWith("{")) {
+    let file: { client_email?: unknown; private_key?: unknown } = {};
+    try {
+      file = JSON.parse(next.privateKey) as typeof file;
+    } catch {
+      // Reported below, together with files of another kind.
+    }
+    if (typeof file.private_key !== "string" || typeof file.client_email !== "string") throw new AppError("This is not a complete service account key file. Copy all of it, from { to }.", "INVALID", { privateKey: "Paste the whole file" });
+    next.privateKey = file.private_key;
+    next.clientEmail = file.client_email;
+  }
+  return next;
+}
+
 /** Empty secret fields keep the saved value; `clear` lists secrets to remove. */
-export async function saveIntegration(key: IntegrationKey, input: Record<string, string>, clear: string[] = []): Promise<string[]> {
+export async function saveIntegration(key: IntegrationKey, entered: Record<string, string>, clear: string[] = []): Promise<string[]> {
   if (key === "storage") throw new AppError("Storage is set through environment variables.", "INVALID");
+  const input = tidy(key, entered);
   const definition = INTEGRATIONS[key];
   const row = await db.integrationSetting.findUnique({ where: { key } });
   const config: Values = { ...((row?.config ?? {}) as Values) };

@@ -3,6 +3,7 @@ import { Plus, ReceiptText } from "lucide-react";
 import { EmptyState, LinkButton, Money, PageHeader, Stat } from "@/components/common";
 import { DataTable } from "@/components/data-table";
 import { Filters, Pagination } from "@/components/filters";
+import { FinanceTabs } from "@/components/finance/tabs";
 import type { Prisma } from "@/generated/prisma/client";
 import { dateFilter, formatDay, resolveRange } from "@/lib/dates";
 import { code, EXPENSE_CATEGORY, options, parseCode } from "@/lib/labels";
@@ -41,11 +42,12 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const filtered = Object.keys(params).some((key) => key !== "page");
   return (
     <>
-      <PageHeader title="Expenses" description="What was spent on projects, and on running the business.">
+      <PageHeader title="Finance" description="What was spent on projects, and on running the business.">
         <LinkButton href="/expenses/new">
           <Plus aria-hidden /> Record expense
         </LinkButton>
       </PageHeader>
+      <FinanceTabs active="expenses" />
       <Filters
         search="Search description or reference"
         range

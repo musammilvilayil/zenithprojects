@@ -53,6 +53,7 @@ export const projectSchema = z
     client: refOrNew,
     clientPhone: optionalPhone,
     leadId: optionalId,
+    abstractId: optionalId,
   })
   .superRefine((value, ctx) => {
     if (!value.client) ctx.addIssue({ code: "custom", path: ["client"], message: "Choose a client, or type a new name" });
@@ -62,6 +63,8 @@ export type ProjectInput = z.output<typeof projectSchema>;
 
 export const projectUpdateSchema = z.object({ id: id("a project"), ...base, clientId: id("a client") }).superRefine(checkProject);
 export type ProjectUpdateInput = z.output<typeof projectUpdateSchema>;
+
+export const readAbstractSchema = z.object({ documentId: id("an abstract") });
 
 export const projectStatusSchema = z.object({ id: id("a project"), status: z.enum(keys(PROJECT_STATUS)) });
 

@@ -250,6 +250,8 @@ export const NOTIFICATION_TYPE = {
 
 export const ROLE = { OWNER: "Owner / Admin", PARTNER: "Partner" } as const;
 
+export const DELETE_LEAD_NOTE = "This removes the enquiry for good, with its notes and follow-ups. Its files stay in Documents, and a linked WhatsApp chat goes back to the inbox.";
+
 export interface Option {
   value: string;
   label: string;

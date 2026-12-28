@@ -38,13 +38,7 @@ export const archiveLead = action("crm.manage", archiveSchema, ({ id, archived }
   }),
 );
 
-export const deleteLead = action("crm.manage", idSchema, ({ id }, user) =>
-  transaction(async (tx) => {
-    const lead = await tx.lead.delete({ where: { id } });
-    await audit(tx, { userId: user.id, action: "lead.deleted", entity: "Lead", entityId: id, summary: `Deleted enquiry from ${lead.clientName}`, before: lead });
-    return null;
-  }),
-);
+export const deleteLead = action("crm.manage", idSchema, ({ id }, user) => crm.deleteLead(id, user.id));
 
 export const saveClient = action("crm.manage", clientSchema.and(withId), async ({ id, ...input }, user) => ({ id: await crm.saveClient(id || null, input, user.id) }));
 export const archiveClient = action("crm.manage", archiveSchema, ({ id, archived }, user) =>

@@ -7,7 +7,7 @@ import { FollowUpDialog, FollowUpDoneDialog, LeadNoteForm, LeadStatusControl, Me
 import { DocumentsPanel } from "@/components/documents/panel";
 import { RecordMenu } from "@/components/record-menu";
 import { formatDay, formatTimestamp, relativeDay, toDay, today } from "@/lib/dates";
-import { code, LEAD_ACTIVITY, LEAD_STATUS, LEAD_STATUS_TONE, PROJECT_CATEGORY, PROJECT_TYPE, REFERRAL_SOURCE } from "@/lib/labels";
+import { code, DELETE_LEAD_NOTE, LEAD_ACTIVITY, LEAD_STATUS, LEAD_STATUS_TONE, PROJECT_CATEGORY, PROJECT_TYPE, REFERRAL_SOURCE } from "@/lib/labels";
 import { formatPhone } from "@/lib/text";
 import { requireUser } from "@/server/auth/session";
 import { findDuplicateLeads } from "@/server/crm/service";
@@ -73,6 +73,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
           remove={lead.project ? undefined : deleteLead}
           backTo="/enquiries"
           archiveNote="It leaves the main list and stops sending follow-up reminders. You can restore it at any time."
+          removeNote={DELETE_LEAD_NOTE}
         />
       </PageHeader>
 

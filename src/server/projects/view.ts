@@ -44,7 +44,7 @@ export function projectDefaults(rules: ProfitRules, partnerIds: string[], projec
   const shares = defaultShares(rules, project?.category ?? "SOFTWARE");
   const percent = (bps: number) => String(bps / 100);
   return {
-    ...(project ? { id: project.id, clientId: project.clientId } : { client: "", clientPhone: "", leadId: "", commissionMode: "DEFAULT", commissionType: "PERCENTAGE", rate: "", fixed: "", basis: "AGREED_AMOUNT", customBasis: "" }),
+    ...(project ? { id: project.id, clientId: project.clientId } : { client: "", clientPhone: "", leadId: "", abstractId: "", commissionMode: "DEFAULT", commissionType: "PERCENTAGE", rate: "", fixed: "", basis: "AGREED_AMOUNT", customBasis: "" }),
     name: project?.name ?? "",
     description: project?.description ?? "",
     category: project?.category ?? "SOFTWARE",

@@ -1,13 +1,14 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
-import { addFollowUp, addLeadActivity, completeFollowUp, mergeLeads, setLeadStatus } from "@/actions/crm";
+import { addFollowUp, addLeadActivity, completeFollowUp, deleteLead, mergeLeads, setLeadStatus } from "@/actions/crm";
 import { AutoForm } from "@/components/form/auto-form";
 import { ActionButton, FormDialog } from "@/components/form/dialogs";
 import { NativeSelect } from "@/components/filters";
 import { Button } from "@/components/ui/button";
 import { addDays, today } from "@/lib/dates";
-import { LEAD_ACTIVITY, LEAD_STATUS, options, type Option } from "@/lib/labels";
+import { DELETE_LEAD_NOTE, LEAD_ACTIVITY, LEAD_STATUS, options, type Option } from "@/lib/labels";
 import { followUpDoneSchema, followUpSchema, leadActivitySchema, leadStatusSchema } from "@/lib/schemas/crm";
 import { toast } from "sonner";
 
@@ -111,6 +112,24 @@ export function FollowUpDoneDialog({ id }: { id: string }) {
       successMessage="Follow-up completed"
       groups={[{ fields: [{ name: "outcome", label: "What came of it", full: true, placeholder: "Will confirm after exams" }] }]}
     />
+  );
+}
+
+export function DeleteLeadButton({ id, name }: { id: string; name: string }) {
+  return (
+    <ActionButton
+      size="icon-sm"
+      variant="ghost"
+      aria-label={`Delete enquiry from ${name}`}
+      title="Delete"
+      className="text-muted-foreground hover:text-danger"
+      action={deleteLead}
+      input={{ id }}
+      successMessage="Enquiry deleted"
+      confirm={{ title: `Delete the enquiry from ${name}?`, description: DELETE_LEAD_NOTE, label: "Delete", destructive: true }}
+    >
+      <Trash2 aria-hidden />
+    </ActionButton>
   );
 }
 

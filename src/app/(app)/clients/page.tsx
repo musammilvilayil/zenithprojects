@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus, Users } from "lucide-react";
 import { EmptyState, LinkButton, Money, PageHeader } from "@/components/common";
+import { PeopleTabs } from "@/components/crm/tabs";
 import { DataTable } from "@/components/data-table";
 import { Filters, Pagination } from "@/components/filters";
 import type { Prisma } from "@/generated/prisma/client";
@@ -35,11 +36,12 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const filtered = Object.keys(params).some((key) => key !== "page");
   return (
     <>
-      <PageHeader title="Clients" description="People and businesses with projects, or who may come back.">
+      <PageHeader title="People" description="People and businesses with projects, or who may come back.">
         <LinkButton href="/clients/new">
           <Plus aria-hidden /> New client
         </LinkButton>
       </PageHeader>
+      <PeopleTabs active="clients" />
       <Filters
         search="Search name, phone, email or college"
         filters={[

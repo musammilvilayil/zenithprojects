@@ -37,7 +37,8 @@ test.describe("second partner", () => {
 
   test("sees integration status but no way to enter credentials", async ({ page }) => {
     await page.goto("/integrations");
-    await expect(page.getByText("Awaiting external configuration").first()).toBeVisible();
+    await expect(page.getByText("Not set up").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Set up|Change|Test) / })).toHaveCount(0);
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
   });
 });

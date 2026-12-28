@@ -2,6 +2,8 @@ import { Document, Packer, Paragraph } from "docx";
 import JSZip from "jszip";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { beforeAll, describe, expect, it } from "vitest";
+import { createLead } from "@/actions/crm";
+import { createProject, readAbstractForProject } from "@/actions/projects";
 import { deleteIdea, extract, generateAbstract, saveIdea, updateGenerated } from "@/actions/abstracts";
 import { GET as exportAbstract } from "@/app/api/abstracts/[id]/export/route";
 import { GET as download } from "@/app/api/documents/[id]/route";
@@ -14,7 +16,7 @@ import { readExcluded } from "@/server/abstracts/service";
 import { ideaDefaults } from "@/server/abstracts/view";
 import { db } from "@/server/db";
 import { undrawable } from "../support/pdf";
-import { createWorld, fails, ok, signIn } from "../support/world";
+import { createWorld, fails, leadInput, ok, projectInput, signIn } from "../support/world";
 
 beforeAll(async () => {
   await createWorld();
@@ -50,8 +52,8 @@ const PRIVATE = [/Anjali/i, /Krishnan/i, /Rahul/i, /Meera/i, /EXAMPLE COLLEGE/i,
 const origin = { origin: "http://localhost:3101", host: "localhost:3101" };
 const at = (id: string) => ({ params: Promise.resolve({ id }) });
 
-async function upload(name: string, bytes: Uint8Array, purpose = "abstract"): Promise<Response> {
-  const started = await startUpload(new Request("http://localhost:3101/api/uploads", { method: "POST", headers: origin, body: JSON.stringify({ name, size: bytes.byteLength, purpose }) }));
+async function upload(name: string, bytes: Uint8Array, purpose = "abstract", links: object = {}): Promise<Response> {
+  const started = await startUpload(new Request("http://localhost:3101/api/uploads", { method: "POST", headers: origin, body: JSON.stringify({ name, size: bytes.byteLength, purpose, ...links }) }));
   if (!started.ok) return started;
   const { id } = (await started.json()) as { id: string };
   const sent = await sendFile(new Request(`http://localhost:3101/api/uploads/${id}`, { method: "PUT", headers: origin, body: bytes as BodyInit }), at(id));
@@ -174,5 +176,43 @@ describe("Uploads", () => {
     expect(await response.text()).toBe("Private notes");
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+});
+
+describe("An abstract fills in the project form", () => {
+  const send = async (name: string, text: string, links: object = {}) => ((await (await upload(name, new TextEncoder().encode(text), "abstract", links)).json()) as { id: string }).id;
+
+  it("gives the form's values, and the file ends up with the converted project", async () => {
+    const lead = ok(await createLead(leadInput({ clientName: "Sample Client", phone: "9400077777" })));
+    const documentId = await send("student.txt", SOURCE, { leadId: lead.id });
+    const { values, labels } = ok(await readAbstractForProject({ documentId }));
+    expect(values).toMatchObject({ name: "Crop Disease Detection using Deep Learning", category: "AI_ML", college: "new:Example College of Engineering, Kollam", department: "new:Computer Science and Engineering", academicYear: "2025-26", client: "new:Anjali Krishnan" });
+    expect(values.description).toMatch(/leaf diseases[\s\S]*Modules:[\s\S]*Technologies: Python/);
+    expect(values.notes).toMatch(/Students: Anjali Krishnan, Rahul Varma[\s\S]*ECE21CS045[\s\S]*Guide: Dr. Meera Nair/);
+    expect(labels).toEqual({});
+
+    const { name, description, college, department, academicYear, notes } = values;
+    const project = ok(await createProject(projectInput({ leadId: lead.id, abstractId: documentId, client: "new:Sample Client", clientPhone: "9400077777", name: name!, description: description!, college: college!, department: department!, academicYear: academicYear!, notes: notes! })));
+    const stored = await db.project.findUniqueOrThrow({ where: { id: project.id }, include: { college: true, department: true, documents: true } });
+    expect(stored).toMatchObject({ name, academicYear, college: { name: "Example College of Engineering, Kollam" }, department: { name: "Computer Science and Engineering" } });
+    expect(stored.documents.map((item) => item.id)).toEqual([documentId]);
+    // The same reading waits under Abstracts, without the student's details.
+    const source = await db.abstractSourceDocument.findUniqueOrThrow({ where: { documentId } });
+    for (const pattern of PRIVATE) expect(JSON.stringify((source.draft as unknown as Draft).content)).not.toMatch(pattern);
+
+    // Next time the college and department are known, so they are chosen instead of added again.
+    const again = ok(await readAbstractForProject({ documentId: await send("another.txt", SOURCE) }));
+    expect(again.values).toMatchObject({ college: stored.collegeId, department: stored.departmentId });
+    expect(again.labels).toEqual({ [stored.collegeId!]: stored.college!.name, [stored.departmentId!]: stored.department!.name });
+    const plain = ok(await createProject(projectInput({ name: "Without an enquiry", abstractId: again.documentId })));
+    expect(await db.document.findUniqueOrThrow({ where: { id: again.documentId } })).toMatchObject({ projectId: plain.id });
+    // A file that already belongs to a project stays there.
+    ok(await createProject(projectInput({ name: "Another one", abstractId: again.documentId })));
+    expect(await db.document.findUniqueOrThrow({ where: { id: again.documentId } })).toMatchObject({ projectId: plain.id });
+  });
+
+  it("says why a file cannot be read", async () => {
+    expect(fails(await readAbstractForProject({ documentId: await send("scan.txt", "scan") })).error).toMatch(/No readable text/);
+    expect(fails(await readAbstractForProject({ documentId: "nothing" })).code).toBe("NOT_FOUND");
   });
 });

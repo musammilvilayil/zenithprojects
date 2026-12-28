@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { ChevronRight, CircleAlert, Info, TriangleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -52,6 +52,19 @@ export function Panel({ title, description, action, children, className, bodyCla
       )}
       <div className={cn("p-4 sm:p-5", (title || action) && "pt-3 sm:pt-3", bodyClassName)}>{children}</div>
     </section>
+  );
+}
+
+/** Details most visits do not need, one click away. */
+export function Fold({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <details className={cn("group", className)}>
+      <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
+        {label}
+      </summary>
+      {children}
+    </details>
   );
 }
 
@@ -145,23 +158,4 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
   );
 }
 
-export function LinkTabs({ items, active, label }: { items: { key: string; label: string; href: string; count?: number }[]; active: string; label: string }) {
-  return (
-    <nav aria-label={label} className="no-print -mx-4 mb-5 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
-      <ul className="flex min-w-max gap-5">
-        {items.map((item) => (
-          <li key={item.key}>
-            <Link
-              href={item.href}
-              aria-current={item.key === active ? "page" : undefined}
-              className={cn("-mb-px flex items-center gap-1.5 border-b-2 py-2.5 text-sm transition-colors", item.key === active ? "border-gold text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
-            >
-              {item.label}
-              {!!item.count && <span className="tnum rounded bg-elevated px-1.5 text-xs text-muted-foreground">{item.count}</span>}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
+export { LinkTabs } from "./link-tabs";

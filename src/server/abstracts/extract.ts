@@ -193,11 +193,11 @@ async function improveWithAi(parsed: ParsedAbstract): Promise<{ draft: Draft; mo
 /** Reads an uploaded abstract and stores a draft for review. Nothing enters the Idea Library until a person saves it. */
 export async function extractAbstract(documentId: string, userId: string): Promise<string> {
   const { document, bytes } = await readDocument(documentId);
-  if (document.category !== "ABSTRACT") throw new AppError("Upload this file through the Abstract Manager.", "INVALID");
+  if (document.category !== "ABSTRACT") throw new AppError("Upload this file on the Abstracts page.", "INVALID");
   const source = await db.abstractSourceDocument.upsert({ where: { documentId }, create: { documentId }, update: { status: "PENDING", error: null } });
   try {
     const text = (await readText(document.originalName, bytes)).trim();
-    if (text.replace(/\s/g, "").length < 40) throw new AppError("No readable text was found. This may be a scanned image. Add the idea by hand instead.", "INVALID");
+    if (text.replace(/\s/g, "").length < 40) throw new AppError("No readable text was found. This may be a scanned image.", "INVALID");
     const parsed = parseAbstract(text);
     let draft: Draft = { content: parsed.content, flags: parsed.flags, category: suggestCategory(parsed.cleanText) as ProjectCategory };
     let method = "Rules";

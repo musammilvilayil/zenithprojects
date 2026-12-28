@@ -18,6 +18,7 @@ export function SettingsTabs({ active, role }: { active: string; role: Role }) {
             ]
           : []),
         ...(can(role, "users.manage") ? [{ key: "accounts", label: "Accounts", href: "/settings/accounts" }] : []),
+        ...(can(role, "integrations.view") ? [{ key: "integrations", label: "Integrations", href: "/integrations" }] : []),
         { key: "audit", label: "Audit log", href: "/settings/audit" },
       ]}
     />

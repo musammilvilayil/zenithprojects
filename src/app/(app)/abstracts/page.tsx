@@ -11,7 +11,7 @@ import { requireUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { contains, oneOf, readPage, type Search } from "@/server/list";
 
-export const metadata: Metadata = { title: "Abstract Manager" };
+export const metadata: Metadata = { title: "Abstracts" };
 
 export default async function AbstractsPage({ searchParams }: { searchParams: Promise<Search> }) {
   await requireUser("abstracts.manage");
@@ -35,7 +35,7 @@ export default async function AbstractsPage({ searchParams }: { searchParams: Pr
   const filtered = Object.keys(params).some((key) => key !== "page");
   return (
     <>
-      <PageHeader title="Abstract Manager" description="Reusable project ideas, kept apart from the documents they came from.">
+      <PageHeader title="Abstracts" description="Reusable project ideas, kept apart from the documents they came from.">
         <LinkButton href="/abstracts/new" variant="outline">
           <Plus aria-hidden /> Add by hand
         </LinkButton>

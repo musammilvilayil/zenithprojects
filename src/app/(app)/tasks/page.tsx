@@ -15,7 +15,7 @@ import { partnerOptions } from "@/server/crm/view";
 import { db } from "@/server/db";
 import { contains, oneOf, readPage, type Search } from "@/server/list";
 
-export const metadata: Metadata = { title: "Tasks and deadlines" };
+export const metadata: Metadata = { title: "Tasks" };
 
 const VIEWS = { today: "Today", list: "All tasks", board: "Board", calendar: "Calendar" };
 const PER_COLUMN = 60;
@@ -40,7 +40,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Tasks and deadlines" description="What each of you has to do, and by when.">
+      <PageHeader title="Tasks" description="What each of you has to do, and by when.">
         <ViewSwitch views={Object.entries(VIEWS).map(([value, label]) => ({ value, label }))} />
         <LinkButton href="/tasks/new">
           <Plus aria-hidden /> New task

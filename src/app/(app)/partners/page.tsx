@@ -3,6 +3,7 @@ import { EmptyState, LinkTabs, Money, PageHeader, Panel, TextLink } from "@/comp
 import { DataTable, RowActions } from "@/components/data-table";
 import { Filters, Pagination } from "@/components/filters";
 import { ReverseDialog, WithdrawalDialog } from "@/components/finance/dialogs";
+import { FinanceTabs } from "@/components/finance/tabs";
 import type { Prisma } from "@/generated/prisma/client";
 import { addDays, dateFilter, formatDay, resolveRange } from "@/lib/dates";
 import { code, options, PAYMENT_METHOD, WITHDRAWAL_KIND } from "@/lib/labels";
@@ -29,7 +30,8 @@ export default async function PartnersPage({ searchParams }: { searchParams: Pro
   const period = totalsForRange(book, range);
   return (
     <>
-      <PageHeader title="Partner accounts" description="Each partner's share of the profit, what they have taken out and what is left." />
+      <PageHeader title="Finance" description="Each partner's share of the profit, what they have taken out and what is left." />
+      <FinanceTabs active="partners" />
       <div className="mb-6 grid gap-5 lg:grid-cols-2">
         {all.partners.map((partner) => {
           const lines = [

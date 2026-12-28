@@ -29,7 +29,7 @@ export default async function GeneratedPage({ searchParams }: { searchParams: Pr
   const rows = await db.generatedAbstract.findMany({ where, orderBy: { number: "desc" }, skip, take, include: { project: { select: { name: true } }, createdBy: { select: { name: true } } } });
   return (
     <>
-      <PageHeader title="Abstract Manager" description="Documents made with your template, ready to edit and send." />
+      <PageHeader title="Abstracts" description="Documents made with your template, ready to edit and send." />
       <AbstractTabs active="generated" />
       <Filters search="Search title or project" filters={[{ name: "status", label: "Status", options: options(GENERATED_STATUS) }, { name: "project", label: "Project", source: "projects", current: project?.name }]} />
       <DataTable

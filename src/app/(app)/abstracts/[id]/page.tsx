@@ -33,7 +33,7 @@ export default async function IdeaPage({ params }: { params: Promise<{ id: strin
     <>
       <PageHeader
         title={idea.title}
-        back={{ href: "/abstracts", label: "Abstract Manager" }}
+        back={{ href: "/abstracts", label: "Abstracts" }}
         meta={
           <>
             <span className="text-sm text-muted-foreground">{code("idea", idea.number)}</span>

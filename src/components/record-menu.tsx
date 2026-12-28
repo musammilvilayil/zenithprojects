@@ -12,7 +12,7 @@ import type { ActionResult } from "@/lib/action-result";
 type Runner<Input> = (input: Input) => Promise<ActionResult<unknown>>;
 
 /** Archive and delete, with a confirmation for each. Records with linked history can only be archived. */
-export function RecordMenu({ id, name, archived, archive, remove, backTo, archiveWord = "Archive", restoreWord = "Restore", archiveNote }: {
+export function RecordMenu({ id, name, archived, archive, remove, backTo, archiveWord = "Archive", restoreWord = "Restore", archiveNote, removeNote = "This removes the record for good. It only works when nothing else is linked to it." }: {
   id: string;
   name: string;
   archived: boolean;
@@ -22,6 +22,7 @@ export function RecordMenu({ id, name, archived, archive, remove, backTo, archiv
   archiveWord?: string;
   restoreWord?: string;
   archiveNote: string;
+  removeNote?: string;
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<"archive" | "delete" | null>(null);
@@ -68,7 +69,7 @@ export function RecordMenu({ id, name, archived, archive, remove, backTo, archiv
             <AlertDialogTitle>
               {dialog === "delete" ? "Delete" : archiveWord} {name}?
             </AlertDialogTitle>
-            <AlertDialogDescription>{dialog === "delete" ? "This removes the record for good. It only works when nothing else is linked to it." : archiveNote}</AlertDialogDescription>
+            <AlertDialogDescription>{dialog === "delete" ? removeNote : archiveNote}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>

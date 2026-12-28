@@ -318,6 +318,26 @@ export async function mergeLeads(input: { keepId: string; mergeId: string }, use
   });
 }
 
+/** Removes an enquiry for good, with its notes and follow-ups. Files stay in Documents and its WhatsApp chats go back to the inbox. */
+export async function deleteLead(id: string, userId: string): Promise<void> {
+  await transaction(async (tx) => {
+    const found = await tx.lead.findUnique({ where: { id }, include: { project: { select: { number: true } } } });
+    if (!found) throw notFound("That enquiry");
+    const { project, ...lead } = found;
+    if (project) throw new AppError(`This enquiry became ${code("project", project.number)}, so it cannot be deleted.`, "CONFLICT");
+    // Duplicates merged into it are only reachable through it, so they go too, the last ones first.
+    const ids = [id];
+    for (const parent of ids) {
+      const merged = await tx.lead.findMany({ where: { mergedIntoId: parent }, select: { id: true } });
+      ids.push(...merged.map((row) => row.id));
+    }
+    await tx.whatsAppConversation.updateMany({ where: { leadId: { in: ids } }, data: { leadId: null, reviewStatus: "PENDING" } });
+    await tx.notification.deleteMany({ where: { href: { in: ids.map((item) => `/enquiries/${item}`) } } });
+    for (const item of ids.reverse()) await tx.lead.delete({ where: { id: item } });
+    await audit(tx, { userId, action: "lead.deleted", entity: "Lead", entityId: id, summary: `Deleted enquiry ${code("lead", lead.number)} from ${lead.clientName}`, before: lead });
+  });
+}
+
 export async function addFollowUp(input: { leadId: string; dueOn: string; note: string | null; partnerId: string | null }, userId: string): Promise<void> {
   await transaction(async (tx) => {
     const lead = await tx.lead.findUnique({ where: { id: input.leadId }, select: { id: true, number: true, assignedPartnerId: true } });

@@ -38,7 +38,22 @@ test("enquiry, project, payments, commission, settlement and withdrawal", async 
   await test.step("convert it, keeping every detail", async () => {
     await page.getByRole("link", { name: "Convert to project" }).click();
     await expect(field(page, "Agreed amount")).toHaveValue("30000");
-    await field(page, "Project name").fill("Flow Attendance System");
+    await page.getByLabel("Upload the abstract").setInputFiles({
+      name: "student-abstract.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("OTHER COLLEGE OF ENGINEERING, KOLLAM\nDepartment of Electronics\nAcademic Year 2025-2026\nFLOW ATTENDANCE SYSTEM\nSubmitted by\nSample Student (ECE21CS045)\nBachelor of Technology\nAbstract\nTeachers lose class time to the roll call. This web application marks each student from one photo of the room.\nTechnologies: Python, React"),
+    });
+    // The first reading also loads the file reader on the server.
+    await expect(page.getByText("Filled in from student-abstract.txt")).toBeVisible({ timeout: 30_000 });
+    await expect(field(page, "Project name")).toHaveValue("Flow Attendance System");
+    await expect(field(page, "Course")).toHaveValue("BTech");
+    await expect(field(page, "Academic year")).toHaveValue("2025-26");
+    await expect(field(page, "Description")).toHaveValue(/^Attendance system with face recognition[\s\S]*roll call[\s\S]*Technologies: Python, React$/);
+    await expect(field(page, "Notes")).toHaveValue(/Students: Sample Student/);
+    // What came with the enquiry is kept, and the difference is pointed out.
+    await expect(page.getByText("The abstract says something else for: College")).toBeVisible();
+    await expect(field(page, "College")).toHaveText(/Flow College/);
+    await expect(field(page, "Department")).toHaveText(/Computer Science/);
     await page.getByRole("button", { name: "Convert to project" }).click();
     await saved(page, "Project created");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Flow Attendance System");
@@ -123,6 +138,7 @@ test("enquiry, project, payments, commission, settlement and withdrawal", async 
 
   await test.step("the dashboard and the exports show the same job", async () => {
     await page.goto("/");
+    await page.getByText("More figures and recent activity").click();
     await expect(page.getByText("Flow Attendance System").first()).toBeVisible();
     await page.goto("/reports/net-project-profit");
     await expect(page.getByRole("link", { name: /Flow Attendance System/ }).first()).toBeVisible();

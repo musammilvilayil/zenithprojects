@@ -15,11 +15,10 @@ function Links({ collapsed, badges, onNavigate }: { collapsed?: boolean; badges:
   return (
     <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 pb-4">
       {NAV.map((group) => (
-        <div key={group.label ?? "top"} className="mt-4 first:mt-0">
-          {group.label && (collapsed ? <div className="mx-3 mb-2 border-t" /> : <p className="px-3 pb-1 text-xs text-faint">{group.label}</p>)}
+        <div key={group[0]!.href} className="mt-4 first:mt-0">
           <ul className="space-y-0.5">
-            {group.items.map((item) => {
-              const active = isActive(item.href, pathname);
+            {group.map((item) => {
+              const active = isActive(item, pathname);
               const count = item.badge ? badges[item.badge] : 0;
               return (
                 <li key={item.href}>

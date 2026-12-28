@@ -50,7 +50,7 @@ export function UploadArea({ links = {}, category: fixed, purpose = "document", 
       try {
         const result = await uploadFile(file, { ...links, purpose, category });
         saved += 1;
-        await onUploaded?.(result);
+        await onUploaded?.({ id: result.id, name: file.name });
       } catch (error) {
         toast.error(`${file.name}: ${error instanceof Error ? error.message : "could not be uploaded"}`, { duration: 9000 });
       }

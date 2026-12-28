@@ -7,4 +7,4 @@ const ITEMS = [
   { key: "template", label: "Master template", href: "/abstracts/template" },
 ];
 
-export const AbstractTabs = ({ active }: { active: string }) => <LinkTabs label="Abstract Manager sections" active={active} items={ITEMS} />;
+export const AbstractTabs = ({ active }: { active: string }) => <LinkTabs label="Abstracts sections" active={active} items={ITEMS} />;

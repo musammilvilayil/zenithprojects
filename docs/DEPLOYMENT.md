@@ -1,13 +1,22 @@
 # Put it online
 
-The app needs a Node.js host, a PostgreSQL database and private file storage. These steps use Vercel and Supabase. Nothing has been deployed yet.
+The app needs a Node.js host, a PostgreSQL database and private file storage. These steps use Vercel and Supabase. They were used for the first deployment on 29 December 2026.
 
 ## 1. Database and files (Supabase)
 
-1. Create a project in a region near your users (Mumbai is `ap-south-1`).
-2. Copy two connection strings from **Connect**: the *Transaction pooler* URL for `DATABASE_URL` and the *Session pooler* or direct URL for `DIRECT_DATABASE_URL`.
-3. In **Storage**, create a bucket named `zenith-private` and keep it **private**.
-4. Copy the project URL and the service role key.
+1. Create a project in a region near your users (Mumbai is `ap-south-1`). Use a password with letters and numbers only, and save it.
+2. Turn **Enable Data API** off. The app does not use it. With it on, the tables could be read from outside, because they have no row-level rules.
+3. Under **Project Settings > API Keys**, copy a secret key (`sb_secret_...`).
+
+On Windows, run this in your own terminal. The project ID is the last part of the project's address in Supabase.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\online-setup.ps1 -Project <project id>
+```
+
+It asks for the database password, the partners' names and emails, and the secret key. It creates the tables, both accounts and the private bucket, shows the first passwords once, and copies the Vercel settings to the clipboard. Then paste them in step 2 and go to step 4. Add `-AppUrl https://your-address` if the address is not `https://zenithprojects.vercel.app`, and `-Region` if the project is not in Mumbai.
+
+To do the same by hand, copy two connection strings from **Connect**: the *Transaction pooler* URL for `DATABASE_URL` and the *Session pooler* URL for `DIRECT_DATABASE_URL`. In **Storage**, create a bucket named `zenith-private` and keep it **private**. Then follow every step below.
 
 The app has its own sign-in. Supabase Auth is not used, and the service role key stays on the server.
 
@@ -34,7 +43,7 @@ Use different keys from the ones in `.env.local`, and never commit that file.
 
 ## 3. Create the tables and accounts
 
-Run these once from this computer, with the production values set in the terminal. Values set in the terminal win over `.env.local`.
+Skip this step if you used the script. Otherwise run these once from this computer, with the production values set in the terminal. Values set in the terminal win over `.env.local`.
 
 ```powershell
 $env:DATABASE_URL = "..."
@@ -55,7 +64,7 @@ Then check:
 
 1. `https://your-address/api/health` answers `{"status":"ok"}`.
 2. Both partners can sign in.
-3. **Integrations > Cloud storage > Test connection** succeeds.
+3. **Settings > Integrations > Cloud storage > Test** succeeds.
 
 ## Later updates
 
