@@ -9,7 +9,7 @@ All 15 sections are built and work with a real PostgreSQL database. The app runs
 | Section | What it does |
 | --- | --- |
 | Dashboard | What needs attention today, next deadlines, four money figures for the chosen period, the monthly chart. Everything else is under **More figures and recent activity** |
-| Enquiries | List and board, follow-ups, duplicate check, conversion to a project, WhatsApp inbox with review. The convert form can be filled in from the student's abstract |
+| Enquiries | List and board, follow-ups, duplicate check, conversion to a project, WhatsApp inbox with review. A new enquiry and the convert form can be filled in from the student's abstract |
 | Board | Every enquiry and project under its college, in five steps from enquiry to handover. Dragging a card converts it, records the advance or sets its status |
 | Client form (`/start`) | A public page where clients enter their details and send an abstract, or ask for an idea. It becomes an enquiry, and what the abstract says is filled in |
 | Projects | Status, tasks, instalment plan, payments, expenses, commission, documents, team, activity |
@@ -31,7 +31,7 @@ Also built: sign-in with two roles (owner and partner), password reset, search a
 | Check | Result |
 | --- | --- |
 | Type check, lint and production build | Pass, 30 December 2026 |
-| Unit and integration tests (`npm test`) | 143 of 143 pass, 30 December 2026 |
+| Unit and integration tests (`npm test`) | 148 of 148 pass, 30 December 2026 |
 | Browser tests in Chrome, desktop and phone size | 25 of 25 pass, 30 December 2026 |
 | Private settings in the browser files | None found |
 | Online app, 29 December 2026 | Sign-in, 17 pages, the monthly report as PDF, Excel and CSV, and the storage connection test work. Nothing was entered, so saving records and uploading documents online were not tried |

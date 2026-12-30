@@ -3,12 +3,15 @@
 import { createLead, updateLead } from "@/actions/crm";
 import { collegeFields, referralFields } from "@/components/crm/fields";
 import { AutoForm, type Values } from "@/components/form/auto-form";
+import { AbstractFill } from "@/components/projects/abstract-fill";
 import { IDEA_STAGE, LEAD_STATUS, options, PROJECT_CATEGORY, PROJECT_TYPE, REFERRAL_SOURCE, type Option } from "@/lib/labels";
 import { leadSchema } from "@/lib/schemas/crm";
 
-export function LeadForm({ id, defaults, labels, partners, conversationId }: { id?: string; defaults: Values; labels?: Record<string, string | null | undefined>; partners: Option[]; conversationId?: string }) {
+/** A new enquiry can start from the student's abstract, when `limitMb` is given. */
+export function LeadForm({ id, defaults, labels, partners, conversationId, limitMb }: { id?: string; defaults: Values; labels?: Record<string, string | null | undefined>; partners: Option[]; conversationId?: string; limitMb?: number }) {
   return (
     <AutoForm
+      intro={limitMb ? (form) => <AbstractFill target="enquiry" form={form} defaults={defaults} limitMb={limitMb} /> : undefined}
       schema={leadSchema}
       defaults={defaults}
       labels={labels}

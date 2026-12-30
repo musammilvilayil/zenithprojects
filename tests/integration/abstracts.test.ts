@@ -211,6 +211,17 @@ describe("An abstract fills in the project form", () => {
     expect(await db.document.findUniqueOrThrow({ where: { id: again.documentId } })).toMatchObject({ projectId: plain.id });
   });
 
+  it("fills in a new enquiry the same way, and stays with it", async () => {
+    const documentId = await send("walk-in.txt", `${SOURCE}\nContact: 9400066601, anjali@example.com`);
+    const { values } = ok(await readAbstractForProject({ documentId }));
+    expect(values).toMatchObject({ student: "Anjali Krishnan", clientPhone: "9400066601", email: "anjali@example.com" });
+    const lead = ok(await createLead(leadInput({ clientName: values.student, phone: values.clientPhone, abstractId: documentId, projectTitle: values.name })));
+    expect(await db.document.findUniqueOrThrow({ where: { id: documentId } })).toMatchObject({ leadId: lead.id, projectId: null });
+    // A second enquiry cannot take the file away.
+    ok(await createLead(leadInput({ clientName: "Someone Else", phone: "9400066602", abstractId: documentId })));
+    expect(await db.document.findUniqueOrThrow({ where: { id: documentId } })).toMatchObject({ leadId: lead.id });
+  });
+
   it("says why a file cannot be read", async () => {
     expect(fails(await readAbstractForProject({ documentId: await send("scan.txt", "scan") })).error).toMatch(/No readable text/);
     expect(fails(await readAbstractForProject({ documentId: "nothing" })).code).toBe("NOT_FOUND");

@@ -202,6 +202,7 @@ export async function createLead(input: LeadInput, userId: string, options: { co
     }
     const clientId = data.clientId ?? (await findClientMatches(tx, input))[0]?.id ?? null;
     const lead = await tx.lead.create({ data: { ...data, clientId } });
+    if (input.abstractId) await tx.document.updateMany({ where: { id: input.abstractId, status: "READY", category: "ABSTRACT", projectId: null, leadId: null }, data: { leadId: lead.id, clientId } });
     await tx.leadActivity.create({ data: { leadId: lead.id, type: "SYSTEM", body: options.conversationId ? "Lead created from a reviewed WhatsApp conversation" : "Lead created", userId } });
     if (input.followUpDate) {
       await tx.followUp.create({ data: { leadId: lead.id, dueOn: fromDay(input.followUpDate), partnerId: input.assignedPartnerId } });

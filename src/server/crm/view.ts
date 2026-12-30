@@ -71,6 +71,7 @@ export function leadDefaults(lead?: LeadRecord | null) {
     referralSource: lead?.referralSource ?? "UNKNOWN",
     referralId: lead?.referralId ?? "",
     clientId: lead?.clientId ?? "",
+    abstractId: "",
     enquiryDate: lead ? toDay(lead.enquiryDate) : today(),
     assignedPartnerId: lead?.assignedPartnerId ?? "",
     followUpDate: "",

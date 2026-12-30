@@ -7,6 +7,7 @@ import { parseRupees, toRupeeInput } from "@/lib/money";
 import { requireUser } from "@/server/auth/session";
 import { leadDefaults, partnerOptions } from "@/server/crm/view";
 import { db } from "@/server/db";
+import { env } from "@/server/env";
 import type { Search } from "@/server/list";
 
 export const metadata: Metadata = { title: "New enquiry" };
@@ -65,7 +66,7 @@ export default async function NewEnquiryPage({ searchParams }: { searchParams: P
           These details are suggestions read from the messages. Check each one before saving.
         </Notice>
       )}
-      <LeadForm defaults={defaults} labels={labels} partners={partners} conversationId={conversation?.id} />
+      <LeadForm defaults={defaults} labels={labels} partners={partners} conversationId={conversation?.id} limitMb={env.uploadMaxBytes / 1024 / 1024} />
     </div>
   );
 }

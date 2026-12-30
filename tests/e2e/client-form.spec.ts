@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { field, signIn, watch } from "./helpers";
+import { field, saved, signIn, watch } from "./helpers";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -40,6 +40,30 @@ test("a client sends an abstract without signing in, and it becomes an enquiry",
   await expect(page.getByText(/^This project shows free seats/)).toBeVisible();
   await page.getByRole("link", { name: "Convert to project" }).click();
   await expect(field(page, "Project name")).toHaveValue("Library Seat Finder");
+});
+
+test("a partner adds an enquiry from the abstract and types only the rest", async ({ page }, info) => {
+  const student = info.project.name === "phone" ? "Nimisha Rajan" : "Gokul Suresh";
+  const phone = info.project.name === "phone" ? "9000000211" : "9000000212";
+  const text = `WALK IN COLLEGE OF ENGINEERING, KOLLAM\nDepartment of Computer Science and Engineering\nAcademic Year 2026-2027\nPROJECT ABSTRACT\nBUS PASS RENEWAL SYSTEM\nSubmitted by\n${student} (WCE23CS045)\nGuide: Dr. Meera Nair\nAbstract\nStudents stand in long queues to renew a bus pass. This project lets them renew it on the web and shows the pass on a phone.\nTechnologies Used\nPython, PostgreSQL`;
+  await signIn(page, "PARTNER");
+  await page.goto("/enquiries/new");
+  await field(page, "Phone number").fill(phone);
+  await page.getByLabel("Upload the abstract").setInputFiles({ name: "bus-pass.txt", mimeType: "text/plain", buffer: Buffer.from(text) });
+  await expect(page.getByText("Filled in from bus-pass.txt")).toBeVisible();
+  await expect(field(page, "Client name")).toHaveValue(student);
+  await expect(field(page, "Phone number")).toHaveValue(phone);
+  await expect(field(page, "Project title")).toHaveValue(/bus pass renewal system/i);
+  await expect(field(page, "Requirements")).toHaveValue(/^Students stand in long queues/);
+  await expect(field(page, "Academic year")).toHaveValue("2026-27");
+  await expect(page.getByRole("combobox", { name: "College", exact: true })).toContainText("Walk in College of Engineering", { ignoreCase: true });
+  const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  expect(content).toBeLessThanOrEqual(screen!);
+  await page.screenshot({ path: `.data/e2e/enquiry-${info.project.name}.png`, fullPage: true });
+  await page.getByRole("button", { name: "Save enquiry" }).click();
+  await saved(page, "Enquiry saved");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(student);
+  await expect(page.getByText("bus-pass", { exact: false }).first()).toBeVisible();
 });
 
 test("a client without an idea says what they like, and partners can share the link", async ({ page }, info) => {

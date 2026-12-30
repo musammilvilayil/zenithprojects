@@ -27,6 +27,8 @@ export const leadSchema = z
     referralSource: z.enum(keys(REFERRAL_SOURCE)),
     referralId: optionalId,
     clientId: optionalId,
+    /** The uploaded file a new enquiry was filled in from. */
+    abstractId: optionalId,
     enquiryDate: day("the enquiry date"),
     assignedPartnerId: optionalId,
     followUpDate: optionalDay,

@@ -7,11 +7,11 @@ import { AppError, notFound } from "../errors";
 import { extractAbstract, type Draft } from "./extract";
 import { readExcluded } from "./service";
 
-/** Values for the project form, in the form's own format. Anything the document does not say is null. */
+/** Values for the project and enquiry forms, in the forms' own format. Anything the document does not say is null. */
 export interface ProjectFill {
   documentId: string;
   file: string;
-  values: Record<"name" | "description" | "category" | "projectType" | "college" | "department" | "course" | "academicYear" | "client" | "clientPhone" | "notes", string | null>;
+  values: Record<"name" | "description" | "category" | "projectType" | "college" | "department" | "course" | "academicYear" | "client" | "student" | "clientPhone" | "email" | "notes", string | null>;
   /** Names of the records that were recognised: { [id]: name }. */
   labels: Record<string, string>;
 }
@@ -53,7 +53,9 @@ export async function readForProject(documentId: string, userId: string | null):
       course: details.course,
       academicYear: details.academicYear,
       client: pick(null, details.students[0] ?? null),
+      student: details.students[0] ?? null,
       clientPhone: details.phone,
+      email: details.email,
       notes: detailNotes(details),
     },
   };

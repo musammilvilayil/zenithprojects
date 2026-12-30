@@ -14,26 +14,42 @@ export interface AbstractFile {
   name: string;
 }
 
-const LABEL: Record<keyof ProjectFill["values"], string> = {
-  name: "Project name",
-  description: "Description",
-  category: "Category",
-  projectType: "Type",
-  client: "Client",
-  clientPhone: "Phone number",
-  college: "College",
-  department: "Department",
-  course: "Course",
-  academicYear: "Academic year",
-  notes: "Notes",
+type Found = keyof ProjectFill["values"];
+interface Target {
+  from: Found;
+  /** The field in this form, when it has another name. */
+  to?: string;
+  label: string;
+}
+const SHARED: Target[] = [
+  { from: "college", label: "College" },
+  { from: "department", label: "Department" },
+  { from: "course", label: "Course" },
+  { from: "academicYear", label: "Academic year" },
+  { from: "category", label: "Category" },
+  { from: "projectType", label: "Type" },
+  { from: "notes", label: "Notes" },
+];
+const FORMS: Record<"project" | "enquiry", { targets: Target[]; about: string }> = {
+  project: {
+    targets: [{ from: "name", label: "Project name" }, { from: "description", label: "Description" }, { from: "client", label: "Client" }, { from: "clientPhone", label: "Phone number" }, ...SHARED],
+    about: "The title, description, college, department, course, year and student names are read from the file. The file is kept with the project.",
+  },
+  enquiry: {
+    targets: [{ from: "student", to: "clientName", label: "Client name" }, { from: "clientPhone", to: "phone", label: "Phone number" }, { from: "email", label: "Email" }, { from: "name", to: "projectTitle", label: "Project title" }, { from: "description", to: "requirements", label: "Requirements" }, ...SHARED],
+    about: "The student, college, department, course, year, title and description are read from the file. Then add what it does not say. The file is kept with the enquiry.",
+  },
 };
 /** Text is added below what is already written. */
-const ADDED: string[] = ["description", "notes"];
-/** These always have a value, so the starting one counts as empty. */
-const PRESET: string[] = ["category", "projectType"];
+const ADDED: Found[] = ["description", "notes"];
+/** These can start with a value, and the starting one counts as empty. */
+const PRESET: Found[] = ["category", "projectType"];
+/** The first student in the list is only a guess at who the client is. */
+const GUESS: Found[] = ["client", "student"];
 
 /** Reads the student's abstract and fills in what the form does not have yet. Nothing a person entered is replaced. */
-export function AbstractFill({ form, defaults, chosen, leadId, files, auto, limitMb }: { form: FormHandle; defaults: Values; chosen: string[]; leadId?: string; files: AbstractFile[]; auto?: AbstractFile; limitMb: number }) {
+export function AbstractFill({ target = "project", form, defaults, chosen = [], leadId, files = [], auto, limitMb }: { target?: keyof typeof FORMS; form: FormHandle; defaults: Values; chosen?: string[]; leadId?: string; files?: AbstractFile[]; auto?: AbstractFile; limitMb: number }) {
+  const { targets, about } = FORMS[target];
   const [reading, setReading] = useState<string | null>(auto?.name ?? null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ file: string; filled: string[]; kept: string[] } | null>(null);
@@ -45,15 +61,17 @@ export function AbstractFill({ form, defaults, chosen, leadId, files, auto, limi
     const next: Values = { abstractId: documentId };
     const filled: string[] = [];
     const kept: string[] = [];
-    for (const [name, label] of Object.entries(LABEL) as [keyof ProjectFill["values"], string][]) {
-      let found = values[name];
+    if (target === "enquiry" && !current.ideaStage) next.ideaStage = "HAS_ABSTRACT";
+    for (const { from, to, label } of targets) {
+      const name = to ?? from;
+      let found = values[from];
       const now = String(current[name] ?? "");
       const ours = last.current[name] as string | undefined;
       // A department belongs to its college, so it only counts when the college in the form is the same one.
       const college = String(next.college ?? current.college ?? "");
-      if (name === "department" && (!college || (values.college && college !== values.college))) found = null;
+      if (from === "department" && (!college || (values.college && college !== values.college))) found = null;
       delete last.current[name];
-      if (ADDED.includes(name)) {
+      if (ADDED.includes(from)) {
         const own = ours && now.endsWith(ours) ? now.slice(0, -ours.length).trimEnd() : now;
         const add = found && !own.includes(found) ? found : null;
         if (add) {
@@ -63,18 +81,18 @@ export function AbstractFill({ form, defaults, chosen, leadId, files, auto, limi
         next[name] = [own, add].filter(Boolean).join("\n\n");
         continue;
       }
-      const free = !now || now === ours || (PRESET.includes(name) && now === defaults[name] && !chosen.includes(name));
+      const free = !now || now === ours || (PRESET.includes(from) && now === defaults[name] && !chosen.includes(name));
       if (found && free) {
         next[name] = found;
         last.current[name] = found;
         filled.push(label);
-      } else if (!found && ours && now === ours) next[name] = PRESET.includes(name) ? defaults[name] : "";
-      else if (found && now !== found && name !== "client") kept.push(label);
+      } else if (!found && ours && now === ours) next[name] = PRESET.includes(from) ? defaults[name] : "";
+      else if (found && now !== found && !GUESS.includes(from)) kept.push(label);
     }
     // Without a new client there is no box for the phone number.
-    if (!String(next.client ?? current.client ?? "").startsWith("new:")) {
+    if (target === "project" && !String(next.client ?? current.client ?? "").startsWith("new:")) {
       delete next.clientPhone;
-      const at = filled.indexOf(LABEL.clientPhone);
+      const at = filled.indexOf("Phone number");
       if (at !== -1) filled.splice(at, 1);
     }
     form.fill(next, labels);
@@ -101,7 +119,7 @@ export function AbstractFill({ form, defaults, chosen, leadId, files, auto, limi
   }, []);
 
   return (
-    <Panel title="Fill in from the abstract" description="The title, description, college, department, course, year and student names are read from the file. The file is kept with the project.">
+    <Panel title="Fill in from the abstract" description={about}>
       {files.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted-foreground">With this enquiry:</span>
