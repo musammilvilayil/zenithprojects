@@ -1,25 +1,12 @@
 "use server";
 
-import { redirect, unstable_rethrow } from "next/navigation";
-import { z } from "zod";
-import type { ActionResult } from "@/lib/action-result";
+import { redirect } from "next/navigation";
+import type { z } from "zod";
 import { changePasswordSchema, forgotSchema, loginSchema, resetSchema } from "@/lib/schemas/account";
-import { failure, invalid } from "@/server/action";
+import { open } from "@/server/action";
 import { changePassword as change, checkCredentials, completeReset, requestReset } from "@/server/auth/service";
 import { clientIp, createSession, endSession, getUser } from "@/server/auth/session";
 import { AppError } from "@/server/errors";
-
-/** Actions that must work without a full session: signing in and choosing a password. */
-async function open<Schema extends z.ZodType, Output>(schema: Schema, input: unknown, handler: (value: z.output<Schema>) => Promise<Output>): Promise<ActionResult<Output>> {
-  try {
-    const parsed = schema.safeParse(input);
-    if (!parsed.success) return invalid(parsed.error);
-    return { ok: true, data: await handler(parsed.data) };
-  } catch (error) {
-    unstable_rethrow(error);
-    return failure(error);
-  }
-}
 
 export async function login(input: z.input<typeof loginSchema>) {
   return open(loginSchema, input, async ({ email, password }) => {

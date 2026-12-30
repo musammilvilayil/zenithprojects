@@ -50,16 +50,22 @@ export function PaymentForm({ project, type, amount }: { project: Project; type?
   );
 }
 
-export function PaymentDialog({ project, type, amount, label = "Record payment", variant = "default" }: { project: { id: string; name: string }; type?: string; amount?: string; label?: string; variant?: "default" | "outline" | "ghost" }) {
+/** Opened by its own button, or by whatever renders it when `onClose` is set. */
+export function PaymentDialog({ project, type, amount, label = "Record payment", variant = "default", title = "Record a payment", onClose, onSaved }: { project: { id: string; name: string }; type?: string; amount?: string; label?: string; variant?: "default" | "outline" | "ghost"; title?: string; onClose?: () => void; onSaved?: () => void }) {
   return (
     <FormDialog
-      title="Record a payment"
+      title={title}
       description={project.name}
-      trigger={
-        <Button size="sm" variant={variant}>
-          {label}
-        </Button>
-      }
+      {...(onClose
+        ? { open: true, onOpenChange: (open: boolean) => !open && onClose() }
+        : {
+            trigger: (
+              <Button size="sm" variant={variant}>
+                {label}
+              </Button>
+            ),
+          })}
+      onSuccess={onSaved}
       schema={paymentSchema}
       action={recordPayment}
       defaults={() => paymentDefaults(project, type, amount)}

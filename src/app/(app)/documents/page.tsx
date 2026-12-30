@@ -74,7 +74,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
           { key: "project", header: "Project", cell: (row) => (row.project ? <TextLink href={`/projects/${row.project.id}?tab=documents`} title={row.project.name}>{code("project", row.project.number)}</TextLink> : <span className="text-faint">—</span>) },
           { key: "client", header: "Client", cell: (row) => (row.client ? <TextLink href={`/clients/${row.client.id}`}>{row.client.name}</TextLink> : <span className="text-faint">—</span>) },
           { key: "size", header: "Size", align: "right", mobile: "hidden", cell: (row) => formatBytes(row.sizeBytes) },
-          { key: "by", header: "Uploaded by", mobile: "hidden", cell: (row) => row.uploadedBy.name },
+          { key: "by", header: "Uploaded by", mobile: "hidden", cell: (row) => row.uploadedBy?.name ?? "Client form" },
           { key: "date", header: "Date", cell: (row) => <span className="whitespace-nowrap">{formatDay(today(row.createdAt))}</span> },
           { key: "actions", header: "Actions", align: "right", cell: (row) => <RowActions><DocumentActions document={{ id: row.id, name: row.name, category: row.category, notes: row.notes, archived: !!row.archivedAt, project: row.project, client: row.client }} /></RowActions> },
         ]}

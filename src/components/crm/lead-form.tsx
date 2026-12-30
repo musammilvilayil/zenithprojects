@@ -3,7 +3,7 @@
 import { createLead, updateLead } from "@/actions/crm";
 import { collegeFields, referralFields } from "@/components/crm/fields";
 import { AutoForm, type Values } from "@/components/form/auto-form";
-import { LEAD_STATUS, options, PROJECT_CATEGORY, PROJECT_TYPE, REFERRAL_SOURCE, type Option } from "@/lib/labels";
+import { IDEA_STAGE, LEAD_STATUS, options, PROJECT_CATEGORY, PROJECT_TYPE, REFERRAL_SOURCE, type Option } from "@/lib/labels";
 import { leadSchema } from "@/lib/schemas/crm";
 
 export function LeadForm({ id, defaults, labels, partners, conversationId }: { id?: string; defaults: Values; labels?: Record<string, string | null | undefined>; partners: Option[]; conversationId?: string }) {
@@ -34,6 +34,8 @@ export function LeadForm({ id, defaults, labels, partners, conversationId }: { i
             { name: "category", label: "Project category", type: "select", options: options(PROJECT_CATEGORY), emptyOption: "Not decided" },
             { name: "projectType", label: "Project type", type: "select", options: options(PROJECT_TYPE), emptyOption: "Not decided" },
             { name: "requirements", label: "Requirements", type: "textarea", rows: 5 },
+            { name: "ideaStage", label: "Project idea", type: "select", options: options(IDEA_STAGE), emptyOption: "Not asked" },
+            { name: "neededBy", label: "Needed by", type: "date" },
             { name: "budget", label: "Their budget", type: "money" },
             { name: "quoted", label: "Amount quoted", type: "money" },
           ],

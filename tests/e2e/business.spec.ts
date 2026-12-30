@@ -114,12 +114,18 @@ test("enquiry, project, payments, commission, settlement and withdrawal", async 
 
   await test.step("a withdrawal lowers only that partner's balance", async () => {
     await page.goto("/partners");
+    // Other tests add projects too, so this compares with the balances from before.
+    const balance = (partner: number) => page.getByText("Profit not withdrawn yet").nth(partner).locator("xpath=following-sibling::*[1]");
+    await expect(balance(1)).toHaveText(/^₹/);
+    const [first, second] = [await balance(0).innerText(), await balance(1).innerText()];
+    const rupees = Number(first.replace(/[₹,]/g, ""));
+    expect(rupees).toBeGreaterThanOrEqual(12500);
     await page.getByRole("button", { name: "Record withdrawal" }).first().click();
     await field(dialog, "Amount").fill("5000");
     await dialog.getByRole("button", { name: "Record withdrawal" }).click();
     await saved(page, "Withdrawal recorded");
-    await expect(page.getByText("₹7,500", { exact: true })).toBeVisible();
-    await expect(page.getByText("₹12,500", { exact: true }).first()).toBeVisible();
+    await expect(balance(0)).toHaveText(`₹${(rupees - 5000).toLocaleString("en-IN")}`);
+    await expect(balance(1)).toHaveText(second);
   });
 
   await test.step("payments cannot be deleted, only reversed with a reason", async () => {

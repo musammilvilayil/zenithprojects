@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { addDays, dateFilter, fromDay, resolveRange, toDay, today } from "@/lib/dates";
-import { CLOSED_PROJECT_STATUSES, parseCode, PRIORITY, PROJECT_CATEGORY, PROJECT_STATUS, PROJECT_TYPE } from "@/lib/labels";
+import { CLOSED_PROJECT_STATUSES, code, HARDWARE_CATEGORIES, parseCode, PRIORITY, PROJECT_CATEGORY, PROJECT_STATUS, PROJECT_TYPE } from "@/lib/labels";
 import { toRupeeInput } from "@/lib/money";
 import { contains, oneOf, type Search } from "../list";
 import { defaultShares, type ProfitRules } from "../settings";
@@ -36,6 +36,50 @@ export function projectWhere(params: Search, warnDays: number): Prisma.ProjectWh
     ...(q ? { OR: [{ name: contains(q) }, { client: { name: contains(q) } }, { college: { name: contains(q) } }, ...(number ? [{ number }] : [])] } : {}),
   };
 }
+
+type LeadRecord = Prisma.LeadGetPayload<object>;
+
+/** Everything an enquiry already says, as the starting values of its project. */
+export function leadProjectDefaults(lead: LeadRecord, rules: ProfitRules, partnerIds: string[]) {
+  const base = projectDefaults(rules, partnerIds);
+  return {
+    ...base,
+    leadId: lead.id,
+    client: lead.clientId ?? `new:${lead.clientName}`,
+    clientPhone: lead.phone ?? lead.whatsapp ?? "",
+    description: lead.requirements ?? "",
+    category: lead.category ?? base.category,
+    projectType: lead.projectType ?? base.projectType,
+    college: lead.collegeId ?? "",
+    department: lead.departmentId ?? "",
+    course: lead.course ?? "",
+    academicYear: lead.academicYear ?? "",
+    deadline: lead.neededBy ? toDay(lead.neededBy) : "",
+    quoted: toRupeeInput(lead.quotedPaise),
+    agreed: toRupeeInput(lead.quotedPaise),
+    referralSource: lead.referralSource,
+    referralId: lead.referralId ?? "",
+    notes: lead.notes ?? "",
+    assignedPartnerIds: lead.assignedPartnerId ? [lead.assignedPartnerId] : base.assignedPartnerIds,
+    share1: lead.category && HARDWARE_CATEGORIES.includes(lead.category) ? String(rules.hardwareShareBps / 100) : base.share1,
+  };
+}
+
+/** The part of an enquiry that the short convert form shows. */
+export function convertDefaults(lead: LeadRecord & { client: { name: string } | null }) {
+  return {
+    id: lead.id,
+    code: code("lead", lead.number),
+    clientName: lead.clientName,
+    client: lead.clientId ?? `new:${lead.clientName}`,
+    clientLabel: lead.client?.name ?? lead.clientName,
+    category: lead.category ?? "SOFTWARE",
+    projectType: lead.projectType ?? "OTHER",
+    agreed: toRupeeInput(lead.quotedPaise),
+    deadline: lead.neededBy ? toDay(lead.neededBy) : "",
+  };
+}
+export type ConvertLead = ReturnType<typeof convertDefaults>;
 
 type ProjectRecord = Prisma.ProjectGetPayload<{ include: { allocations: { include: { partner: true } } } }>;
 

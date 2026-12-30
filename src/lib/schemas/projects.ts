@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { COMMISSION_BASIS, COMMISSION_TYPE, HARDWARE_RULE, keys, PRIORITY, PROJECT_CATEGORY, PROJECT_STATUS, PROJECT_TYPE, REFERRAL_SOURCE, TASK_STATUS } from "../labels";
-import { confirmed, day, id, longText, money, optionalDay, optionalHours, optionalId, optionalMoney, optionalPhone, optionalText, optionalUrl, percent, refOrNew, text } from "./fields";
+import { COMMISSION_BASIS, COMMISSION_TYPE, HARDWARE_RULE, keys, PAYMENT_METHOD, PRIORITY, PROJECT_CATEGORY, PROJECT_STATUS, PROJECT_TYPE, REFERRAL_SOURCE, TASK_STATUS } from "../labels";
+import { PROJECT_STAGES } from "../pipeline";
+import { confirmed, day, id, idempotencyKey, longText, money, optionalDay, optionalHours, optionalId, optionalMoney, optionalPhone, optionalText, optionalUrl, pastDay, percent, refOrNew, text } from "./fields";
 
 const base = {
   name: text("the project name", 200),
@@ -60,6 +61,30 @@ export const projectSchema = z
     checkProject(value, ctx);
   });
 export type ProjectInput = z.output<typeof projectSchema>;
+
+/** The short form that turns an enquiry into a project from the board or the list. The rest comes from the enquiry. */
+export const convertLeadSchema = z
+  .object({
+    leadId: id("an enquiry"),
+    name: base.name,
+    client: refOrNew,
+    category: base.category,
+    projectType: base.projectType,
+    agreed: base.agreed,
+    deadline: optionalDay,
+    stage: z.enum(PROJECT_STAGES),
+    received: optionalMoney,
+    paidOn: pastDay("the payment date"),
+    method: z.enum(keys(PAYMENT_METHOD)),
+    idempotencyKey,
+    confirmed,
+  })
+  .superRefine((value, ctx) => {
+    if (!value.client) ctx.addIssue({ code: "custom", path: ["client"], message: "Choose a client, or type a new name" });
+    if (value.stage === "ADVANCE" && !value.received) ctx.addIssue({ code: "custom", path: ["received"], message: "Enter the advance you received" });
+    if (value.stage !== "CONFIRMED" && value.received && value.received > value.agreed) ctx.addIssue({ code: "custom", path: ["received"], message: "This is more than the agreed amount" });
+  });
+export type ConvertLeadInput = z.output<typeof convertLeadSchema>;
 
 export const projectUpdateSchema = z.object({ id: id("a project"), ...base, clientId: id("a client") }).superRefine(checkProject);
 export type ProjectUpdateInput = z.output<typeof projectUpdateSchema>;

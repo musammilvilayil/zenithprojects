@@ -54,12 +54,15 @@ export const REFERRAL_SOURCE = {
   UNKNOWN: "Unknown",
   DIRECT: "Direct contact",
   WHATSAPP: "WhatsApp Business",
+  CLIENT_FORM: "Client form",
   COLLEGE: "College referral",
   REFERRAL_PERSON: "Referral person",
   EXISTING_CLIENT: "Existing client",
   CAMPAIGN: "Ad or campaign",
   OTHER: "Other",
 } as const;
+
+export const IDEA_STAGE = { HAS_ABSTRACT: "Has an abstract", HAS_IDEA: "Has an idea", NEEDS_IDEA: "Needs an idea" } as const;
 
 export const LEAD_ACTIVITY = {
   NOTE: "Note",

@@ -1,4 +1,4 @@
-import { BookOpenText, ChartNoAxesColumn, CheckSquare, FileText, FolderKanban, Inbox, LayoutDashboard, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BookOpenText, ChartNoAxesColumn, CheckSquare, FileText, FolderKanban, Inbox, LayoutDashboard, Settings, SquareKanban, Users, Wallet, type LucideIcon } from "lucide-react";
 
 export interface Section {
   key: string;
@@ -35,6 +35,7 @@ export const MONEY: Section[] = [
 export const NAV: NavItem[][] = [
   [{ href: "/", label: "Dashboard", icon: LayoutDashboard }],
   [
+    { href: "/board", label: "Board", icon: SquareKanban },
     { href: "/enquiries", label: "Enquiries", icon: Inbox, badge: "whatsapp" },
     { href: "/projects", label: "Projects", icon: FolderKanban },
     { href: "/tasks", label: "Tasks", icon: CheckSquare },

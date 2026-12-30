@@ -16,8 +16,8 @@ export interface UploadTarget {
 
 export interface StorageDriver {
   name: "local" | "supabase";
-  /** Where the browser sends the file. */
-  uploadTarget(documentId: string, key: string, mimeType: string): Promise<UploadTarget>;
+  /** Where the browser sends the file. `route` is this app's own address for it, used when files stay on this computer. */
+  uploadTarget(documentId: string, key: string, mimeType: string, route?: string): Promise<UploadTarget>;
   write(key: string, bytes: Uint8Array, mimeType: string): Promise<void>;
   read(key: string): Promise<Uint8Array>;
   stream(key: string): Promise<ReadableStream<Uint8Array>>;
@@ -48,8 +48,8 @@ const missing = (error: unknown) => (error as { code?: string }).code === "ENOEN
 
 const local: StorageDriver = {
   name: "local",
-  async uploadTarget(documentId, _key, mimeType) {
-    return { url: `/api/uploads/${documentId}`, headers: { "Content-Type": mimeType } };
+  async uploadTarget(documentId, _key, mimeType, route = "/api/uploads") {
+    return { url: `${route}/${documentId}`, headers: { "Content-Type": mimeType } };
   },
   async write(key, bytes) {
     const target = localPath(key);

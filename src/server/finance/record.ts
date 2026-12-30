@@ -76,75 +76,76 @@ function confirm(unusual: boolean, confirmed: boolean, message: string): void {
 
 // ---------------------------------------------------------------- Client payments
 
-export async function recordPayment(input: PaymentInput, userId: string): Promise<Recorded> {
-  return transaction(async (tx) => {
-    const repeat = await tx.payment.findUnique({ where: { idempotencyKey: input.idempotencyKey }, select: { id: true, number: true } });
-    if (repeat) return repeat;
-    const project = await tx.project.findUnique({ where: { id: input.projectId }, include: { client: { select: { id: true, name: true } } } });
-    if (!project) throw notFound("That project");
-    const position = projectPosition(await loadBook(tx, [project.id]), project.id);
-    const refund = input.type === "REFUND";
-    await assertNewReference(tx, "PAYMENT", input.reference, input.method);
-    if (refund && input.amount > position.costs.collected) {
-      throw new AppError("A refund cannot be more than what was collected.", "INVALID", { amount: `Collected so far: ${formatMoney(position.costs.collected)}` });
-    }
-    confirm(
-      !refund && input.amount > position.outstanding,
-      input.confirmed,
-      position.outstanding > 0n
-        ? `Only ${formatMoney(position.outstanding)} is outstanding on this project. Record ${formatMoney(input.amount)} anyway?`
-        : "This project has nothing outstanding. Record the payment anyway?",
-    );
-    const amount = refund ? -input.amount : input.amount;
-    const twin = await tx.payment.findFirst({
-      where: { projectId: project.id, amountPaise: amount, paidOn: fromDay(input.paidOn), reversal: null, reversalOfId: null },
-      select: { number: true },
-    });
-    confirm(!!twin, input.confirmed, `${code("payment", twin?.number ?? 0)} already records ${formatMoney(input.amount)} on this project for the same day. Is this a second payment?`);
-    const payment = await tx.payment.create({
-      data: {
-        projectId: project.id,
-        clientId: project.clientId,
-        amountPaise: amount,
-        paidOn: fromDay(input.paidOn),
-        method: input.method,
-        reference: input.reference,
-        type: input.type,
-        label: input.label,
-        notes: input.notes,
-        idempotencyKey: input.idempotencyKey,
-        userId,
-      },
-    });
-    const label = input.label ?? PAYMENT_TYPE[input.type];
-    await post(tx, userId, {
-      type: "PAYMENT",
-      amount,
-      occurredOn: payment.paidOn,
-      description: refund ? `Refund to ${project.client.name}` : `${label} from ${project.client.name}`,
+export const recordPayment = (input: PaymentInput, userId: string): Promise<Recorded> => transaction((tx) => recordPaymentIn(tx, input, userId));
+
+/** The same, as one part of a bigger save. */
+export async function recordPaymentIn(tx: Tx, input: PaymentInput, userId: string): Promise<Recorded> {
+  const repeat = await tx.payment.findUnique({ where: { idempotencyKey: input.idempotencyKey }, select: { id: true, number: true } });
+  if (repeat) return repeat;
+  const project = await tx.project.findUnique({ where: { id: input.projectId }, include: { client: { select: { id: true, name: true } } } });
+  if (!project) throw notFound("That project");
+  const position = projectPosition(await loadBook(tx, [project.id]), project.id);
+  const refund = input.type === "REFUND";
+  await assertNewReference(tx, "PAYMENT", input.reference, input.method);
+  if (refund && input.amount > position.costs.collected) {
+    throw new AppError("A refund cannot be more than what was collected.", "INVALID", { amount: `Collected so far: ${formatMoney(position.costs.collected)}` });
+  }
+  confirm(
+    !refund && input.amount > position.outstanding,
+    input.confirmed,
+    position.outstanding > 0n
+      ? `Only ${formatMoney(position.outstanding)} is outstanding on this project. Record ${formatMoney(input.amount)} anyway?`
+      : "This project has nothing outstanding. Record the payment anyway?",
+  );
+  const amount = refund ? -input.amount : input.amount;
+  const twin = await tx.payment.findFirst({
+    where: { projectId: project.id, amountPaise: amount, paidOn: fromDay(input.paidOn), reversal: null, reversalOfId: null },
+    select: { number: true },
+  });
+  confirm(!!twin, input.confirmed, `${code("payment", twin?.number ?? 0)} already records ${formatMoney(input.amount)} on this project for the same day. Is this a second payment?`);
+  const payment = await tx.payment.create({
+    data: {
+      projectId: project.id,
+      clientId: project.clientId,
+      amountPaise: amount,
+      paidOn: fromDay(input.paidOn),
       method: input.method,
       reference: input.reference,
-      links: { paymentId: payment.id, projectId: project.id, clientId: project.clientId },
-    });
-    await syncCommissionStatuses(tx, project.id);
-    await audit(tx, {
+      type: input.type,
+      label: input.label,
+      notes: input.notes,
+      idempotencyKey: input.idempotencyKey,
       userId,
-      action: refund ? "payment.refunded" : "payment.recorded",
-      entity: "Payment",
-      entityId: payment.id,
-      projectId: project.id,
-      summary: `${refund ? "Refunded" : "Recorded"} ${formatMoney(input.amount)} (${label}) on ${code("project", project.number)} ${project.name}`,
-      after: { amountPaise: amount, paidOn: input.paidOn, method: input.method, reference: input.reference },
-    });
-    if (!refund) {
-      await notifyPartners(
-        tx,
-        { type: "PAYMENT_RECEIVED", title: `${formatMoney(input.amount)} received`, body: `${label} for ${project.name}`, href: `/projects/${project.id}?tab=finance`, dedupeKey: `payment:${payment.id}` },
-        { exceptUserId: userId },
-      );
-    }
-    return { id: payment.id, number: payment.number };
+    },
   });
+  const label = input.label ?? PAYMENT_TYPE[input.type];
+  await post(tx, userId, {
+    type: "PAYMENT",
+    amount,
+    occurredOn: payment.paidOn,
+    description: refund ? `Refund to ${project.client.name}` : `${label} from ${project.client.name}`,
+    method: input.method,
+    reference: input.reference,
+    links: { paymentId: payment.id, projectId: project.id, clientId: project.clientId },
+  });
+  await syncCommissionStatuses(tx, project.id);
+  await audit(tx, {
+    userId,
+    action: refund ? "payment.refunded" : "payment.recorded",
+    entity: "Payment",
+    entityId: payment.id,
+    projectId: project.id,
+    summary: `${refund ? "Refunded" : "Recorded"} ${formatMoney(input.amount)} (${label}) on ${code("project", project.number)} ${project.name}`,
+    after: { amountPaise: amount, paidOn: input.paidOn, method: input.method, reference: input.reference },
+  });
+  if (!refund) {
+    await notifyPartners(
+      tx,
+      { type: "PAYMENT_RECEIVED", title: `${formatMoney(input.amount)} received`, body: `${label} for ${project.name}`, href: `/projects/${project.id}?tab=finance`, dedupeKey: `payment:${payment.id}` },
+      { exceptUserId: userId },
+    );
+  }
+  return { id: payment.id, number: payment.number };
 }
 
 export interface ReversalInput {

@@ -14,7 +14,7 @@ import { notifyPartners } from "../notifications/notify";
 // ---------------------------------------------------------------- Colleges and departments
 
 /** Uses the picked college, or finds/creates one by name, so typing a known name never makes a second copy. */
-export async function resolveCollege(tx: Tx, ref: RefOrNew, userId: string): Promise<string | null> {
+export async function resolveCollege(tx: Tx, ref: RefOrNew, userId: string | null): Promise<string | null> {
   if (!ref) return null;
   if ("id" in ref) {
     const found = await tx.college.findUnique({ where: { id: ref.id }, select: { id: true } });
@@ -178,6 +178,8 @@ async function leadData(tx: Tx, input: LeadInput, userId: string) {
     category: input.category,
     projectType: input.projectType,
     requirements: input.requirements,
+    ideaStage: input.ideaStage,
+    neededBy: input.neededBy ? fromDay(input.neededBy) : null,
     budgetPaise: input.budget,
     quotedPaise: input.quoted,
     referralSource: input.referralSource,
@@ -283,7 +285,7 @@ export async function mergeLeads(input: { keepId: string; mergeId: string }, use
       );
     }
     const fill: Prisma.LeadUncheckedUpdateInput = {};
-    const fields = ["phone", "phoneKey", "whatsapp", "whatsappKey", "email", "collegeId", "departmentId", "course", "academicYear", "category", "projectType", "budgetPaise", "quotedPaise", "assignedPartnerId", "clientId"] as const;
+    const fields = ["phone", "phoneKey", "whatsapp", "whatsappKey", "email", "collegeId", "departmentId", "course", "academicYear", "category", "projectType", "ideaStage", "neededBy", "budgetPaise", "quotedPaise", "assignedPartnerId", "clientId"] as const;
     for (const field of fields) {
       if (keep[field] === null && duplicate[field] !== null) {
         if (field === "departmentId" && (keep.collegeId ?? duplicate.collegeId) !== duplicate.collegeId) continue;

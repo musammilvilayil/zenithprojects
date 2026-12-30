@@ -30,7 +30,7 @@ export default defineConfig({
     },
     {
       name: "phone",
-      testMatch: /(pages|mobile)\.spec\.ts/,
+      testMatch: /(pages|mobile|client-form|board)\.spec\.ts/,
       use: { ...devices["Pixel 7"], channel: process.env.E2E_BROWSER || "chrome", storageState: ".data/e2e/owner.json" },
       dependencies: ["setup"],
     },

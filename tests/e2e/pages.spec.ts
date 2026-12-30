@@ -24,7 +24,7 @@ const TABS: [string, string, string][] = [
 ];
 
 const OTHERS = [
-  "/enquiries?view=board", "/enquiries/new", "/enquiries/duplicates", "/enquiries/whatsapp", "/projects?view=board", "/projects/new", "/tasks?view=board", "/tasks?view=calendar", "/tasks/new",
+  "/board", "/board?view=all", "/enquiries?view=board", "/enquiries/new", "/enquiries/duplicates", "/enquiries/whatsapp", "/projects?view=board", "/projects/new", "/tasks?view=board", "/tasks?view=calendar", "/tasks/new",
   "/clients/new", "/colleges/new", "/referrals/new", "/finance/payments", "/finance/payments/new", "/finance/due", "/finance/commissions", "/finance/ledger", "/expenses/new", "/partners?tab=withdrawals", "/partners?tab=settlements",
   "/abstracts/new", "/abstracts/upload", "/abstracts/uploads", "/abstracts/generated", "/abstracts/template", "/notifications", "/settings/business", "/settings/profit", "/settings/accounts", "/settings/notifications", "/settings/audit",
 ];

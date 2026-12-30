@@ -54,6 +54,26 @@ Use `npm start` for daily work. `npm run dev` is for changing the code: it prepa
 
 Tests use their own databases (`zenith_manager_test`, `zenith_manager_e2e`) and refuse any other name, so they cannot touch business records. Browser tests use the Chrome that is already installed; set `E2E_BROWSER=msedge` for Edge.
 
+## The board
+
+**Board** shows every enquiry and project under its college. Drag a card to its next step, or hold it first on a phone. The small arrow on each card does the same.
+
+| Step | What is in it | What dropping a card there does |
+| --- | --- | --- |
+| Enquiry | Open enquiries | Nothing can be moved back here |
+| Confirmed | Projects with no money received yet | Converts the enquiry to a project |
+| Advance paid | Projects with money received, before the work starts | Asks for the amount and records the payment |
+| Project work | Everything from planning to revision | Sets the status to Development |
+| Handed over | Delivered and completed projects | Sets the status to Delivered |
+
+Lost, rejected, cancelled and archived records are not shown.
+
+## The client form
+
+`/start` is a public page that clients fill in without an account: their details, an abstract as a file or as text, or "I don't have an idea yet" with what they like. Partners share its link from **Enquiries > Client form**. Each entry arrives as a new enquiry, with the file attached and a notification for both partners.
+
+The page shows nothing that is stored in the app except the business name. Files are limited to 10 MB and to PDF, Word, PowerPoint, text and photos, and their content is checked. One connection can send 40 forms an hour, and all clients together 200 a day (`src/server/crm/client-form.ts`).
+
 ## How the money works
 
 - Amounts are stored as whole paise. No calculation uses decimal fractions.
@@ -73,7 +93,7 @@ Example: ₹30,000 collected, ₹3,000 commission and ₹2,000 expenses leave �
 | --- | --- |
 | `src/app` | Pages and API routes |
 | `src/components` | Interface parts |
-| `src/actions` | Server actions. Each one checks the session, the permission and the input |
+| `src/actions` | Server actions. Each one checks the session, the permission and the input. Only signing in and the client form work without a session |
 | `src/server` | Business logic by area: `crm`, `projects`, `finance`, `whatsapp`, `abstracts`, `documents`, `reports`, `integrations`, `notifications`, `auth` |
 | `src/server/finance/engine.ts` | Every money calculation. Pages and reports all use it |
 | `src/lib` | Shared helpers, labels and validation rules |

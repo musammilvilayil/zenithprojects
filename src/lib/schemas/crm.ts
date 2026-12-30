@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { COMMISSION_BASIS, COMMISSION_TYPE, keys, LEAD_ACTIVITY, LEAD_STATUS, PROJECT_CATEGORY, PROJECT_TYPE, REFERRAL_SOURCE, REFERRAL_STATUS, REFERRAL_TYPE } from "../labels";
+import { COMMISSION_BASIS, COMMISSION_TYPE, IDEA_STAGE, keys, LEAD_ACTIVITY, LEAD_STATUS, PROJECT_CATEGORY, PROJECT_TYPE, REFERRAL_SOURCE, REFERRAL_STATUS, REFERRAL_TYPE } from "../labels";
 import { confirmed, day, id, longText, optionalDay, optionalEmail, optionalEnum, optionalId, optionalMoney, optionalPhone, optionalText, refOrNew, text } from "./fields";
 
 const person = {
@@ -19,6 +19,8 @@ export const leadSchema = z
     category: optionalEnum(keys(PROJECT_CATEGORY)),
     projectType: optionalEnum(keys(PROJECT_TYPE)),
     requirements: longText(),
+    ideaStage: optionalEnum(keys(IDEA_STAGE)),
+    neededBy: optionalDay,
     budget: optionalMoney,
     quoted: optionalMoney,
     referralSource: z.enum(keys(REFERRAL_SOURCE)),

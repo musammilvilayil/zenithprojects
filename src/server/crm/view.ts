@@ -62,6 +62,8 @@ export function leadDefaults(lead?: LeadRecord | null) {
     category: lead?.category ?? "",
     projectType: lead?.projectType ?? "",
     requirements: lead?.requirements ?? "",
+    ideaStage: lead?.ideaStage ?? "",
+    neededBy: lead?.neededBy ? toDay(lead.neededBy) : "",
     budget: toRupeeInput(lead?.budgetPaise),
     quoted: toRupeeInput(lead?.quotedPaise),
     referralSource: lead?.referralSource ?? "UNKNOWN",

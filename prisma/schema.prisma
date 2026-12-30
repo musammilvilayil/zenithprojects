@@ -38,6 +38,13 @@ enum ReferralSource {
   CAMPAIGN
   OTHER
   UNKNOWN
+  CLIENT_FORM
+}
+
+enum IdeaStage {
+  HAS_ABSTRACT
+  HAS_IDEA
+  NEEDS_IDEA
 }
 
 enum LeadActivityType {
@@ -470,6 +477,8 @@ model Lead {
   category          ProjectCategory?
   projectType       ProjectType?
   requirements      String?
+  ideaStage         IdeaStage?
+  neededBy          DateTime?        @db.Date
   budgetPaise       BigInt?
   quotedPaise       BigInt?
   referralSource    ReferralSource   @default(UNKNOWN)
@@ -486,6 +495,8 @@ model Lead {
   mergedIntoId      String?
   mergedInto        Lead?            @relation("LeadMerge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
   mergedLeads       Lead[]           @relation("LeadMerge")
+  /// Set by the client form, so sending the same form twice saves it once.
+  formKey           String?          @unique
   archivedAt        DateTime?
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
@@ -1021,8 +1032,9 @@ model Document {
   lead          Lead?            @relation(fields: [leadId], references: [id], onDelete: SetNull)
   expenseId     String?
   expense       Expense?         @relation(fields: [expenseId], references: [id], onDelete: SetNull)
-  uploadedById  String
-  uploadedBy    User             @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  /// Empty for a file sent with the client form.
+  uploadedById  String?
+  uploadedBy    User?            @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
   archivedAt    DateTime?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt

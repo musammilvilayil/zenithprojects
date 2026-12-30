@@ -7,7 +7,7 @@ import { FollowUpDialog, FollowUpDoneDialog, LeadNoteForm, LeadStatusControl, Me
 import { DocumentsPanel } from "@/components/documents/panel";
 import { RecordMenu } from "@/components/record-menu";
 import { formatDay, formatTimestamp, relativeDay, toDay, today } from "@/lib/dates";
-import { code, DELETE_LEAD_NOTE, LEAD_ACTIVITY, LEAD_STATUS, LEAD_STATUS_TONE, PROJECT_CATEGORY, PROJECT_TYPE, REFERRAL_SOURCE } from "@/lib/labels";
+import { code, DELETE_LEAD_NOTE, IDEA_STAGE, LEAD_ACTIVITY, LEAD_STATUS, LEAD_STATUS_TONE, PROJECT_CATEGORY, PROJECT_TYPE, REFERRAL_SOURCE } from "@/lib/labels";
 import { formatPhone } from "@/lib/text";
 import { requireUser } from "@/server/auth/session";
 import { findDuplicateLeads } from "@/server/crm/service";
@@ -48,6 +48,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
           <>
             <span className="text-sm text-muted-foreground">{code("lead", lead.number)}</span>
             <Tag tone={LEAD_STATUS_TONE[lead.status]}>{LEAD_STATUS[lead.status]}</Tag>
+            {lead.ideaStage === "NEEDS_IDEA" && <Tag tone="warning">{IDEA_STAGE.NEEDS_IDEA}</Tag>}
             {lead.archivedAt && <Tag>Archived</Tag>}
           </>
         }
@@ -103,6 +104,8 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
                 { label: "Requirements", value: lead.requirements, full: true },
                 { label: "Category", value: lead.category && PROJECT_CATEGORY[lead.category] },
                 { label: "Project type", value: lead.projectType && PROJECT_TYPE[lead.projectType] },
+                { label: "Project idea", value: lead.ideaStage && IDEA_STAGE[lead.ideaStage] },
+                { label: "Needed by", value: lead.neededBy && formatDay(toDay(lead.neededBy)) },
                 { label: "Their budget", value: lead.budgetPaise === null ? null : <Money value={lead.budgetPaise} /> },
                 { label: "Amount quoted", value: lead.quotedPaise === null ? null : <Money value={lead.quotedPaise} /> },
                 { label: "Notes", value: lead.notes, full: true },

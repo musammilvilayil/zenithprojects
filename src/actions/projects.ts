@@ -6,7 +6,7 @@ import { PAYMENT_TYPE } from "@/lib/labels";
 import { formatMoney } from "@/lib/money";
 import { archiveSchema, idSchema } from "@/lib/schemas/crm";
 import { installmentSchema } from "@/lib/schemas/finance";
-import { checklistAddSchema, checklistToggleSchema, commentSchema, milestoneSchema, milestoneToggleSchema, projectCommissionSchema, projectProgressSchema, projectSchema, projectStatusSchema, projectUpdateSchema, readAbstractSchema, taskSchema, taskStatusSchema } from "@/lib/schemas/projects";
+import { checklistAddSchema, checklistToggleSchema, commentSchema, convertLeadSchema, milestoneSchema, milestoneToggleSchema, projectCommissionSchema, projectProgressSchema, projectSchema, projectStatusSchema, projectUpdateSchema, readAbstractSchema, taskSchema, taskStatusSchema } from "@/lib/schemas/projects";
 import { readForProject } from "@/server/abstracts/project-details";
 import { action } from "@/server/action";
 import { audit } from "@/server/audit";
@@ -14,9 +14,11 @@ import { transaction } from "@/server/db";
 import { notFound } from "@/server/errors";
 import { addCommission, readRule } from "@/server/finance/commission";
 import * as projects from "@/server/projects/service";
+import { convertLead as convert } from "@/server/projects/convert";
 
 export const readAbstractForProject = action("projects.manage", readAbstractSchema, ({ documentId }, user) => readForProject(documentId, user.id));
 export const createProject = action("projects.manage", projectSchema, (input, user) => projects.createProject(input, user.id));
+export const convertLead = action("projects.manage", convertLeadSchema, (input, user) => convert(input, user.id));
 export const updateProject = action("projects.manage", projectUpdateSchema, (input, user) => projects.updateProject(input, user.id));
 export const setProjectStatus = action("projects.manage", projectStatusSchema, (input, user) => projects.setProjectStatus(input, user.id));
 

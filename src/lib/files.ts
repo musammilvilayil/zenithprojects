@@ -19,6 +19,9 @@ export const FILE_TYPES = {
 
 export type Extension = keyof typeof FILE_TYPES;
 export const ABSTRACT_EXTENSIONS: readonly Extension[] = ["pdf", "docx", "txt"];
+/** What a client may send with the form. Wider than what can be read, since many only have a photo or slides. */
+export const CLIENT_FILE_EXTENSIONS: readonly Extension[] = ["pdf", "docx", "doc", "pptx", "ppt", "txt", "jpg", "jpeg", "png", "webp"];
+export const CLIENT_FILE_MAX_BYTES = 10 * 1024 * 1024;
 
 export function extensionOf(name: string): Extension | null {
   const extension = /\.([a-z0-9]+)$/i.exec(name.trim())?.[1]?.toLowerCase();

@@ -1,9 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Paperclip } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Fragment, useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode, type Ref } from "react";
 import { Controller, useForm, useWatch, type Control, type FieldValues, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -18,13 +18,14 @@ import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/action-result";
 import { cn } from "@/lib/cn";
 import type { Option } from "@/lib/labels";
+import { formatBytes } from "@/lib/text";
 
 export type Values = Record<string, unknown>;
 
 export interface Field {
   name: string;
   label: string;
-  type?: "text" | "email" | "tel" | "url" | "password" | "number" | "date" | "money" | "percent" | "color" | "textarea" | "select" | "combo" | "checks" | "switch";
+  type?: "text" | "email" | "tel" | "url" | "password" | "number" | "date" | "money" | "percent" | "color" | "textarea" | "select" | "combo" | "checks" | "choice" | "file" | "switch";
   options?: Option[];
   /** Text of the empty choice. Leave it out when a value is always needed. */
   emptyOption?: string;
@@ -36,6 +37,10 @@ export interface Field {
   required?: boolean;
   full?: boolean;
   rows?: number;
+  /** Earliest day of a date field. */
+  min?: string;
+  /** File types a file field offers. Its value is the chosen File, or null. */
+  accept?: string;
   show?: (values: Values) => boolean;
   disabled?: (values: Values) => boolean;
   autoComplete?: string;
@@ -72,6 +77,7 @@ export interface AutoFormProps<Output> {
   /** Names for records that are already chosen: { [id]: label }. */
   labels?: Record<string, string | null | undefined>;
   compact?: boolean;
+  noCancel?: boolean;
   destructive?: boolean;
   intro?: (form: FormHandle) => ReactNode;
 }
@@ -81,7 +87,7 @@ export function newKey(): string {
   return [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export function AutoForm<Output>({ schema, groups, defaults, action, submitLabel, successMessage, onSuccess, redirectTo, onCancel, labels: known = {}, compact, destructive, intro }: AutoFormProps<Output>) {
+export function AutoForm<Output>({ schema, groups, defaults, action, submitLabel, successMessage, onSuccess, redirectTo, onCancel, labels: known = {}, compact, noCancel, destructive, intro }: AutoFormProps<Output>) {
   const router = useRouter();
   const formId = useId();
   const [initial] = useState<Values>(defaults);
@@ -141,7 +147,7 @@ export function AutoForm<Output>({ schema, groups, defaults, action, submitLabel
               .filter((field) => field.show?.(values) ?? true)
               .map((field) => (
                 <FormField
-                  key={field.name}
+                  key={`${field.name}-${field.label}`}
                   field={field}
                   control={control}
                   values={values}
@@ -178,7 +184,7 @@ export function AutoForm<Output>({ schema, groups, defaults, action, submitLabel
         <>
           {problem && <Notice tone="danger">{problem}</Notice>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            {(onCancel || !compact) && (
+            {!noCancel && (onCancel || !compact) && (
               <Button type="button" variant="ghost" onClick={onCancel ?? (() => router.back())} disabled={pending}>
                 Cancel
               </Button>
@@ -211,6 +217,8 @@ function FormField({ field, control, values, labels, id, onSet }: { field: Field
           onSet(value);
         };
         const value = input.value as string | undefined;
+        // A group of choices has no single control for a label to point at.
+        const Label = type === "checks" || type === "choice" ? "span" : "label";
         if (type === "switch") {
           return (
             <div className={cn("flex items-start justify-between gap-4 sm:col-span-full")}>
@@ -230,7 +238,7 @@ function FormField({ field, control, values, labels, id, onSet }: { field: Field
         }
         return (
           <div className={cn("flex min-w-0 flex-col gap-1.5", (field.full || type === "textarea") && "sm:col-span-full")}>
-            <label htmlFor={id} id={`${id}-label`} className="text-sm font-medium">
+            <Label htmlFor={Label === "label" ? id : undefined} id={`${id}-label`} className="text-sm font-medium">
               {field.label}
               {field.required && (
                 <span className="text-gold" aria-hidden>
@@ -238,7 +246,7 @@ function FormField({ field, control, values, labels, id, onSet }: { field: Field
                   *
                 </span>
               )}
-            </label>
+            </Label>
             {type === "textarea" ? (
               <Textarea {...common} ref={input.ref} value={value ?? ""} onChange={(event) => change(event.target.value)} onBlur={input.onBlur} rows={field.rows ?? 4} placeholder={field.placeholder} className="bg-elevated" />
             ) : type === "select" ? (
@@ -257,6 +265,20 @@ function FormField({ field, control, values, labels, id, onSet }: { field: Field
                   );
                 })}
               </div>
+            ) : type === "choice" ? (
+              <div role="radiogroup" aria-labelledby={`${id}-label`} aria-describedby={described} aria-required={field.required} className="grid gap-2">
+                {(field.options ?? []).map((option, index) => (
+                  <label key={option.value} className={cn("flex cursor-pointer items-start gap-3 rounded-lg border border-input bg-elevated px-3 py-2.5 transition-colors hover:bg-hover has-checked:border-gold has-checked:bg-gold-soft", error && "border-destructive")}>
+                    <input type="radio" ref={index === 0 ? input.ref : undefined} name={id} value={option.value} checked={value === option.value} onChange={() => change(option.value)} disabled={disabled} className="mt-0.5 size-4 shrink-0 accent-gold" />
+                    <span className="min-w-0 text-sm">
+                      <span className="font-medium">{option.label}</span>
+                      {option.hint && <span className="block text-muted-foreground">{option.hint}</span>}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : type === "file" ? (
+              <FileInput {...common} ref={input.ref} value={(input.value as File | null) ?? null} onChange={change} accept={field.accept} />
             ) : (
               <div className="relative">
                 {type === "money" && <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">₹</span>}
@@ -270,6 +292,7 @@ function FormField({ field, control, values, labels, id, onSet }: { field: Field
                   onChange={(event) => change(event.target.value)}
                   onBlur={input.onBlur}
                   placeholder={field.placeholder}
+                  min={field.min}
                   autoComplete={field.autoComplete ?? "off"}
                   className={cn("bg-elevated", type === "money" && "tnum pl-7", type === "percent" && "tnum pr-8", type === "color" && "w-20 p-1")}
                 />
@@ -290,5 +313,41 @@ function FormField({ field, control, values, labels, id, onSet }: { field: Field
         );
       }}
     />
+  );
+}
+
+/** The browser's own file box forgets its file when it leaves the page, so the chosen file is shown from the form's value. */
+function FileInput({ ref, id, value, onChange, accept, disabled, ...aria }: { ref: Ref<HTMLInputElement>; id: string; value: File | null; onChange: (file: File | null) => void; accept?: string; disabled: boolean; "aria-invalid": boolean; "aria-describedby"?: string }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+      <input
+        {...aria}
+        ref={ref}
+        id={id}
+        type="file"
+        accept={accept}
+        disabled={disabled}
+        aria-labelledby={`${id}-label ${id}-file`}
+        className="peer sr-only"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) onChange(file);
+          event.target.value = "";
+        }}
+      />
+      <Button asChild variant="outline" className="cursor-pointer peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50">
+        <label htmlFor={id}>
+          <Paperclip aria-hidden /> {value ? "Change file" : "Choose file"}
+        </label>
+      </Button>
+      <span id={`${id}-file`} className="min-w-0 text-sm break-all text-muted-foreground" aria-live="polite">
+        {value ? `${value.name} (${formatBytes(value.size)})` : "No file chosen"}
+      </span>
+      {value && (
+        <Button type="button" variant="ghost" onClick={() => onChange(null)}>
+          Remove
+        </Button>
+      )}
+    </div>
   );
 }

@@ -63,94 +63,95 @@ async function resolveClient(tx: Tx, input: ProjectInput, college: { collegeId: 
 }
 
 /** Creates a project, or converts a lead when `leadId` is set. Everything happens or nothing does. */
-export async function createProject(input: ProjectInput, userId: string): Promise<{ id: string; number: number }> {
-  return transaction(async (tx) => {
-    const partners = await twoPartners(tx);
-    const lead = input.leadId ? await tx.lead.findUnique({ where: { id: input.leadId }, include: { project: { select: { number: true } } } }) : null;
-    if (input.leadId && !lead) throw notFound("That lead");
-    if (lead?.project) throw new AppError(`This lead was already converted to ${code("project", lead.project.number)}.`, "CONFLICT");
-    if (lead?.mergedIntoId) throw new AppError("This lead was merged into another one. Convert that lead instead.", "CONFLICT");
-    const collegeId = await resolveCollege(tx, input.college, userId);
-    const departmentId = await resolveDepartment(tx, collegeId, input.department);
-    const clientId = await resolveClient(tx, input, { collegeId, departmentId }, userId);
-    const done = (DONE_PROJECT_STATUSES as readonly string[]).includes(input.status);
-    const project = await tx.project.create({
-      data: {
-        name: input.name,
-        description: input.description,
-        category: input.category,
-        projectType: input.projectType,
-        clientId,
-        collegeId,
-        departmentId,
-        course: input.course,
-        academicYear: input.academicYear,
-        quotedPaise: input.quoted,
-        agreedPaise: input.agreed,
-        referralSource: input.referralSource,
-        referralId: input.referralId,
-        leadId: lead?.id ?? null,
-        confirmedOn: fromDay(input.confirmedOn),
-        startDate: dateOrNull(input.startDate),
-        deadline: dateOrNull(input.deadline),
-        presentationDate: dateOrNull(input.presentationDate),
-        completedOn: done ? todayDate() : null,
-        progress: done ? 100 : 0,
-        status: input.status,
-        priority: input.priority,
-        hardwareCostRule: input.hardwareCostRule,
-        notes: input.notes,
-        githubUrl: input.githubUrl,
-        demoUrl: input.demoUrl,
-        allocations: { create: allocationRows(partners, input) },
-      },
+export const createProject = (input: ProjectInput, userId: string): Promise<{ id: string; number: number }> => transaction((tx) => createProjectIn(tx, input, userId));
+
+/** The same, as one part of a bigger save. */
+export async function createProjectIn(tx: Tx, input: ProjectInput, userId: string): Promise<{ id: string; number: number }> {
+  const partners = await twoPartners(tx);
+  const lead = input.leadId ? await tx.lead.findUnique({ where: { id: input.leadId }, include: { project: { select: { number: true } } } }) : null;
+  if (input.leadId && !lead) throw notFound("That lead");
+  if (lead?.project) throw new AppError(`This lead was already converted to ${code("project", lead.project.number)}.`, "CONFLICT");
+  if (lead?.mergedIntoId) throw new AppError("This lead was merged into another one. Convert that lead instead.", "CONFLICT");
+  const collegeId = await resolveCollege(tx, input.college, userId);
+  const departmentId = await resolveDepartment(tx, collegeId, input.department);
+  const clientId = await resolveClient(tx, input, { collegeId, departmentId }, userId);
+  const done = (DONE_PROJECT_STATUSES as readonly string[]).includes(input.status);
+  const project = await tx.project.create({
+    data: {
+      name: input.name,
+      description: input.description,
+      category: input.category,
+      projectType: input.projectType,
+      clientId,
+      collegeId,
+      departmentId,
+      course: input.course,
+      academicYear: input.academicYear,
+      quotedPaise: input.quoted,
+      agreedPaise: input.agreed,
+      referralSource: input.referralSource,
+      referralId: input.referralId,
+      leadId: lead?.id ?? null,
+      confirmedOn: fromDay(input.confirmedOn),
+      startDate: dateOrNull(input.startDate),
+      deadline: dateOrNull(input.deadline),
+      presentationDate: dateOrNull(input.presentationDate),
+      completedOn: done ? todayDate() : null,
+      progress: done ? 100 : 0,
+      status: input.status,
+      priority: input.priority,
+      hardwareCostRule: input.hardwareCostRule,
+      notes: input.notes,
+      githubUrl: input.githubUrl,
+      demoUrl: input.demoUrl,
+      allocations: { create: allocationRows(partners, input) },
+    },
+  });
+  if (input.referralId && input.commissionMode !== "NONE") {
+    const commissionId = await snapshotCommission(tx, {
+      projectId: project.id,
+      referralId: input.referralId,
+      override: input.commissionMode === "PROJECT" ? readRule(input, true) : null,
+      customBasis: input.customBasis,
     });
-    if (input.referralId && input.commissionMode !== "NONE") {
-      const commissionId = await snapshotCommission(tx, {
-        projectId: project.id,
-        referralId: input.referralId,
-        override: input.commissionMode === "PROJECT" ? readRule(input, true) : null,
-        customBasis: input.customBasis,
-      });
-      if (commissionId) {
-        await notifyPartners(tx, {
-          type: "COMMISSION_PENDING",
-          title: "Commission waiting for approval",
-          body: `${code("project", project.number)} ${project.name}`,
-          href: `/projects/${project.id}?tab=finance`,
-          dedupeKey: `commission:${commissionId}`,
-        });
-      }
-    }
-    if (lead) {
-      await tx.lead.update({ where: { id: lead.id }, data: { status: "CONFIRMED", clientId } });
-      await tx.document.updateMany({ where: { leadId: lead.id, projectId: null }, data: { projectId: project.id, clientId } });
-      await tx.leadActivity.create({ data: { leadId: lead.id, type: "SYSTEM", body: `Converted to project ${code("project", project.number)} ${project.name}`, userId } });
-      await tx.whatsAppContact.updateMany({ where: { conversation: { leadId: lead.id }, clientId: null }, data: { clientId } });
-      await audit(tx, {
-        userId,
-        action: "lead.converted",
-        entity: "Lead",
-        entityId: lead.id,
-        projectId: project.id,
-        summary: `Converted ${code("lead", lead.number)} ${lead.clientName} to ${code("project", project.number)}`,
-        before: { status: lead.status },
-        after: { status: "CONFIRMED", project: code("project", project.number) },
+    if (commissionId) {
+      await notifyPartners(tx, {
+        type: "COMMISSION_PENDING",
+        title: "Commission waiting for approval",
+        body: `${code("project", project.number)} ${project.name}`,
+        href: `/projects/${project.id}?tab=finance`,
+        dedupeKey: `commission:${commissionId}`,
       });
     }
-    // The abstract the form was filled in from. With an enquiry it moved over with the other files above.
-    if (input.abstractId) await tx.document.updateMany({ where: { id: input.abstractId, status: "READY", category: "ABSTRACT", projectId: null, leadId: null }, data: { projectId: project.id, clientId } });
+  }
+  if (lead) {
+    await tx.lead.update({ where: { id: lead.id }, data: { status: "CONFIRMED", clientId } });
+    await tx.document.updateMany({ where: { leadId: lead.id, projectId: null }, data: { projectId: project.id, clientId } });
+    await tx.leadActivity.create({ data: { leadId: lead.id, type: "SYSTEM", body: `Converted to project ${code("project", project.number)} ${project.name}`, userId } });
+    await tx.whatsAppContact.updateMany({ where: { conversation: { leadId: lead.id }, clientId: null }, data: { clientId } });
     await audit(tx, {
       userId,
-      action: "project.created",
-      entity: "Project",
-      entityId: project.id,
+      action: "lead.converted",
+      entity: "Lead",
+      entityId: lead.id,
       projectId: project.id,
-      summary: `Created project ${code("project", project.number)} ${project.name}`,
-      after: { agreedPaise: project.agreedPaise, status: project.status, deadline: input.deadline, share1: input.share1 },
+      summary: `Converted ${code("lead", lead.number)} ${lead.clientName} to ${code("project", project.number)}`,
+      before: { status: lead.status },
+      after: { status: "CONFIRMED", project: code("project", project.number) },
     });
-    return { id: project.id, number: project.number };
+  }
+  // The abstract the form was filled in from. With an enquiry it moved over with the other files above.
+  if (input.abstractId) await tx.document.updateMany({ where: { id: input.abstractId, status: "READY", category: "ABSTRACT", projectId: null, leadId: null }, data: { projectId: project.id, clientId } });
+  await audit(tx, {
+    userId,
+    action: "project.created",
+    entity: "Project",
+    entityId: project.id,
+    projectId: project.id,
+    summary: `Created project ${code("project", project.number)} ${project.name}`,
+    after: { agreedPaise: project.agreedPaise, status: project.status, deadline: input.deadline, share1: input.share1 },
   });
+  return { id: project.id, number: project.number };
 }
 
 export async function updateProject(input: ProjectUpdateInput, userId: string): Promise<{ id: string }> {

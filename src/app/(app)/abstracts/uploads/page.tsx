@@ -37,7 +37,7 @@ export default async function UploadsPage({ searchParams }: { searchParams: Prom
           { key: "name", header: "File", mobile: "title", cell: (row) => row.document.name },
           { key: "status", header: "Status", cell: (row) => <Tag tone={STATUS[row.status]!.tone}>{STATUS[row.status]!.label}</Tag> },
           { key: "idea", header: "Idea", cell: (row) => row.ideas[0]?.title ?? <span className="text-faint">—</span> },
-          { key: "by", header: "Uploaded by", cell: (row) => row.document.uploadedBy.name },
+          { key: "by", header: "Uploaded by", cell: (row) => row.document.uploadedBy?.name ?? "Client form" },
           { key: "date", header: "Date", cell: (row) => formatDay(today(row.createdAt)) },
         ]}
       />

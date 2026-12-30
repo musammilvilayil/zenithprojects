@@ -5,8 +5,10 @@ import { setLeadStatus } from "@/actions/crm";
 import { Board } from "@/components/board";
 import { EmptyState, LinkButton, Money, PageHeader, Tag } from "@/components/common";
 import { DeleteLeadButton } from "@/components/crm/lead-actions";
+import { ConvertButton } from "@/components/projects/convert-dialog";
 import { DataTable, RowActions } from "@/components/data-table";
 import { Filters, Pagination, ViewSwitch } from "@/components/filters";
+import { ShareForm } from "@/components/crm/share-form";
 import { EnquiryTabs } from "@/components/crm/tabs";
 import { formatDay, relativeDay, toDay, today } from "@/lib/dates";
 import { code, LEAD_STATUS, LEAD_STATUS_TONE, options, PROJECT_CATEGORY, REFERRAL_SOURCE } from "@/lib/labels";
@@ -14,6 +16,8 @@ import { formatPhone } from "@/lib/text";
 import { requireUser } from "@/server/auth/session";
 import { leadWhere, partnerOptions } from "@/server/crm/view";
 import { db } from "@/server/db";
+import { env } from "@/server/env";
+import { convertDefaults } from "@/server/projects/view";
 import { readPage, type Search } from "@/server/list";
 
 export const metadata: Metadata = { title: "Enquiries" };
@@ -22,10 +26,12 @@ const include = {
   college: { select: { name: true } },
   referral: { select: { name: true } },
   assignedPartner: { select: { name: true } },
+  client: { select: { name: true } },
   project: { select: { id: true } },
   followUps: { where: { doneAt: null }, orderBy: { dueOn: "asc" as const }, take: 1, select: { dueOn: true } },
 };
 const PER_COLUMN = 50;
+const CLOSED = ["LOST", "REJECTED"];
 
 export default async function EnquiriesPage({ searchParams }: { searchParams: Promise<Search> }) {
   await requireUser("crm.manage");
@@ -55,6 +61,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="Enquiries" description="Everyone who has asked about a project, from first message to confirmed work.">
         <ViewSwitch views={[{ value: "table", label: "Table" }, { value: "board", label: "Board" }]} />
+        <ShareForm url={`${env.appUrl}/start`} />
         <LinkButton href="/enquiries/new">
           <Plus aria-hidden /> New enquiry
         </LinkButton>
@@ -125,7 +132,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
                     </>
                   }
                 >
-                  Add an enquiry by hand, or review WhatsApp messages and turn them into leads.
+                  Send a client the form link, add an enquiry by hand, or review WhatsApp messages and turn them into leads.
                 </EmptyState>
               )
             }
@@ -145,7 +152,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
               { key: "quoted", header: "Quoted", align: "right", cell: (lead) => <Money value={lead.quotedPaise} /> },
               { key: "follow", header: "Follow-up", cell: followUp },
               { key: "date", header: "Enquired", cell: (lead) => formatDay(lead.enquiryDate), mobile: "hidden" },
-              { key: "actions", header: "Actions", align: "right", cell: (lead) => (lead.project ? <span className="text-faint">In projects</span> : <RowActions><DeleteLeadButton id={lead.id} name={lead.clientName} /></RowActions>) },
+              { key: "actions", header: "Actions", align: "right", cell: (lead) => (lead.project ? <span className="text-faint">In projects</span> : <RowActions>{!CLOSED.includes(lead.status) && <ConvertButton lead={convertDefaults(lead)} />}<DeleteLeadButton id={lead.id} name={lead.clientName} /></RowActions>) },
             ]}
           />
           <Pagination page={page} pages={pages} total={total} noun={total === 1 ? "enquiry" : "enquiries"} />
