@@ -38,7 +38,7 @@ interface Sent {
   needsIdea: boolean;
 }
 
-export function ClientForm({ business }: { business: string }) {
+export function ClientForm({ business, colleges }: { business: string; colleges: string[] }) {
   const [uploading, setUploading] = useState(false);
   const [sent, setSent] = useState<Sent | null>(null);
 
@@ -73,7 +73,7 @@ export function ClientForm({ business }: { business: string }) {
         Fill this in and {business} will contact you on WhatsApp. Only fields marked <span className="text-gold">*</span> are needed.
       </p>
       {/* Larger controls than inside the app: this is mostly filled in on a phone. */}
-      <div className="[&_[data-slot=button]]:h-11 [&_[data-slot=input]]:h-11 [&_[role=group]]:grid [&_[role=group]]:grid-cols-2 [&_[role=group]_label]:min-h-9 [&_select]:h-11">
+      <div className="[&_[data-slot=button]]:h-11 [&_[data-slot=input]]:h-11 [&_[role=combobox]]:h-11 [&_[role=group]]:grid [&_[role=group]]:grid-cols-2 [&_[role=group]_label]:min-h-9 [&_select]:h-11">
         <AutoForm
           schema={clientFormSchema}
           action={send}
@@ -94,7 +94,7 @@ export function ClientForm({ business }: { business: string }) {
               title: "What you need",
               fields: [
                 { name: "projectType", label: "Type of work", type: "select", options: TYPES, emptyOption: "Choose one", required: true, full: true },
-                { name: "college", label: "College", required: true, full: true, show: student, autoComplete: "organization" },
+                { name: "college", label: "College", type: "combo", options: colleges.map((name) => ({ value: name, label: name })), allowNew: true, placeholder: "Choose your college", hint: "Not in the list? Type its name and add it.", required: true, full: true, show: student },
                 { name: "course", label: "Course", placeholder: "BSc Computer Science", full: true, show: (values) => student(values) && !["BCA", "BTECH", "MCA"].includes(String(values.projectType)) },
                 { name: "department", label: "Department", placeholder: "Computer Science", show: student },
                 { name: "academicYear", label: "Academic year", placeholder: "2026-27", show: student },

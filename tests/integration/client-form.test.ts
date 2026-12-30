@@ -2,13 +2,14 @@ import { Document, Packer, Paragraph } from "docx";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sendClientForm, startClientFile } from "@/actions/client-form";
-import { createLead } from "@/actions/crm";
+import { archiveCollege, createLead, saveCollege } from "@/actions/crm";
 import * as clientFile from "@/app/api/client-form/files/[id]/route";
 import { convertLead, readAbstractForProject } from "@/actions/projects";
 import { addDays, toDay, today } from "@/lib/dates";
 import { findDuplicateLeads } from "@/server/crm/service";
 import { db } from "@/server/db";
 import { sameCollege } from "@/server/crm/client-abstract";
+import { listedColleges } from "@/server/crm/client-form";
 import { convertDefaults } from "@/server/projects/view";
 import { startUpload } from "@/server/documents/service";
 import { requestHeaders, settle } from "../support/request";
@@ -96,6 +97,29 @@ describe("The client form, without signing in", () => {
     expect(await db.college.count({ where: { nameKey: "form college of engineering" } })).toBe(1);
   });
 
+  it("offers the colleges partners know, and not what a stranger typed", async () => {
+    await signIn();
+    const college = { location: "", address: "", contactName: "", contactPhone: "", contactEmail: "", notes: "", departments: "" };
+    const known = ok(await saveCollege({ ...college, name: "Listed College" }));
+    const old = ok(await saveCollege({ ...college, name: "Closed College" }));
+    ok(await archiveCollege({ id: old.id, archived: true }));
+    signOut();
+    ok(await sendClientForm(form({ name: "List Client", phone: "9000000121", college: "Listed College" })));
+    ok(await sendClientForm(form({ name: "Typing Client", phone: "9000000122", college: "new:Typed College" })));
+    expect((await leadOf("List Client")).collegeId).toBe(known.id);
+    const typed = await leadOf("Typing Client");
+    expect(typed.college?.name).toBe("Typed College");
+    const names = await listedColleges();
+    expect(names).toContain("Listed College");
+    expect(names).not.toContain("Closed College");
+    expect(names).not.toContain("Typed College");
+
+    // Once a partner has saved it, the next client can choose it.
+    await signIn();
+    ok(await saveCollege({ ...college, id: typed.collegeId, name: "Typed College" }));
+    expect(await listedColleges()).toContain("Typed College");
+  });
+
   it("does not tell a stranger that a number is known, but warns the partners", async () => {
     await signIn();
     ok(await createLead(leadInput({ clientName: "Known Person", phone: "9000000107" })));
@@ -109,6 +133,7 @@ describe("The client form, without signing in", () => {
     const wrong = async (changes: object) => Object.keys(fails(await sendClientForm(form(changes))).fields ?? {});
     expect(await wrong({ name: " ", phone: "900000010", projectType: "" })).toEqual(expect.arrayContaining(["name", "phone", "projectType"]));
     expect(await wrong({ college: "" })).toEqual(["college"]);
+    expect(await wrong({ college: "new: " })).toEqual(["college"]);
     expect(await wrong({ details: "" })).toEqual(["details"]);
     expect(await wrong({ idea: "" })).toEqual(["idea"]);
     expect(await wrong({ idea: "HAS_ABSTRACT", details: "" })).toEqual(["file"]);

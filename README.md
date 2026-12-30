@@ -70,7 +70,7 @@ Lost, rejected, cancelled and archived records are not shown.
 
 ## The client form
 
-`/start` is a public page that clients fill in without an account: their details, an abstract as a file or as text, or "I don't have an idea yet" with what they like. Partners share its link from **Enquiries > Client form**. Each entry arrives as a new enquiry, with the file attached and a notification for both partners.
+`/start` is a public page that clients fill in without an account: their details, an abstract as a file or as text, or "I don't have an idea yet" with what they like. College is chosen from the colleges the partners have used, added or edited, and a client can type one that is missing. Partners share its link from **Enquiries > Client form**. Each entry arrives as a new enquiry, with the file attached and a notification for both partners.
 
 A PDF, Word (.docx) or text abstract is read as soon as the form is sent. The title, description, category, department, course, year and student names are added to the enquiry where the client left them out, and both convert forms start with them. What the client typed is never replaced. When a partner adds an enquiry, **New enquiry** reads an uploaded abstract the same way.
 

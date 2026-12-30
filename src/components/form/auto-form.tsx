@@ -26,6 +26,7 @@ export interface Field {
   name: string;
   label: string;
   type?: "text" | "email" | "tel" | "url" | "password" | "number" | "date" | "money" | "percent" | "color" | "textarea" | "select" | "combo" | "checks" | "choice" | "file" | "switch";
+  /** What a select, choice or checks field offers. A combo field with these does not ask the server. */
   options?: Option[];
   /** Text of the empty choice. Leave it out when a value is always needed. */
   emptyOption?: string;
@@ -252,7 +253,7 @@ function FormField({ field, control, values, labels, id, onSet }: { field: Field
             ) : type === "select" ? (
               <NativeSelect {...common} value={value ?? ""} onChange={change} options={field.options ?? []} placeholder={field.emptyOption} aria-label={field.label} className="w-full text-foreground sm:max-w-none" />
             ) : type === "combo" ? (
-              <Combobox {...common} ref={input.ref} value={value ?? ""} onChange={change} source={field.source!} params={field.sourceParams?.(values)} allowNew={field.allowNew} currentLabel={(value && labels[value]) || undefined} placeholder={field.placeholder ?? "Choose"} aria-label={field.label} />
+              <Combobox {...common} ref={input.ref} value={value ?? ""} onChange={change} source={field.source} choices={field.options} params={field.sourceParams?.(values)} allowNew={field.allowNew} currentLabel={(value && labels[value]) || undefined} placeholder={field.placeholder ?? "Choose"} aria-label={field.label} />
             ) : type === "checks" ? (
               <div role="group" aria-labelledby={`${id}-label`} className="flex min-h-9 flex-wrap items-center gap-x-5 gap-y-2">
                 {(field.options ?? []).map((option) => {

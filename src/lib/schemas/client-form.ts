@@ -3,7 +3,7 @@ import { today } from "../dates";
 import { CLIENT_FILE_EXTENSIONS, CLIENT_FILE_MAX_BYTES, extensionOf } from "../files";
 import { IDEA_STAGE, keys, PROJECT_CATEGORY, PROJECT_TYPE } from "../labels";
 import { formatBytes, phoneDigits } from "../text";
-import { idempotencyKey, longText, optionalDay, optionalEmail, optionalId, optionalPhone, optionalText, text } from "./fields";
+import { idempotencyKey, longText, NEW_PREFIX, optionalDay, optionalEmail, optionalId, optionalPhone, optionalText, text } from "./fields";
 
 /** What a client can say they like when they have no idea yet, and the project category each one belongs to. */
 export const INTERESTS = {
@@ -32,7 +32,8 @@ export const clientFormSchema = z
     whatsapp: optionalPhone.refine((value) => !value || fullPhone(value), "Enter the full number, all 10 digits"),
     email: optionalEmail,
     projectType: z.enum(keys(PROJECT_TYPE), "Choose what you need"),
-    college: optionalText(160),
+    /** A name from the list, or "new:Some name" when the client typed another one. */
+    college: optionalText(160).transform((value) => (value?.startsWith(NEW_PREFIX) ? value.slice(NEW_PREFIX.length).trim() : value) || null),
     department: optionalText(120),
     course: optionalText(100),
     academicYear: optionalText(40),
@@ -48,7 +49,7 @@ export const clientFormSchema = z
   })
   .superRefine((value, ctx) => {
     const problem = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
-    if (COLLEGE_TYPES.includes(value.projectType) && !value.college) problem("college", "Enter your college name");
+    if (COLLEGE_TYPES.includes(value.projectType) && !value.college) problem("college", "Choose your college, or type its name");
     if (value.neededBy && value.neededBy < today()) problem("neededBy", "Choose a date that has not passed");
     if (value.idea === "HAS_IDEA" && !value.details) problem("details", "Write a few lines about your idea");
     if (value.idea === "HAS_ABSTRACT") {

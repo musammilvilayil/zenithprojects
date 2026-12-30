@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { field, saved, signIn, watch } from "./helpers";
+import { field, pick, saved, signIn, watch } from "./helpers";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -18,7 +18,7 @@ test("a client sends an abstract without signing in, and it becomes an enquiry",
   await field(page, "Your name").fill(name);
   await field(page, "Phone number").fill(info.project.name === "phone" ? "9000000201" : "9000000202");
   await field(page, "Type of work").selectOption("BTECH");
-  await field(page, "College").fill("Form Test College");
+  await pick(page, page, "College", `Form Test College ${info.project.name}`, true);
   await field(page, "Department").fill("Computer Science");
   await page.getByRole("radio", { name: /I have an abstract/ }).check();
   await page.locator('input[type="file"]').setInputFiles({ name: "seat-finder.txt", mimeType: "text/plain", buffer: Buffer.from(ABSTRACT) });
@@ -66,13 +66,37 @@ test("a partner adds an enquiry from the abstract and types only the rest", asyn
   await expect(page.getByText("bus-pass", { exact: false }).first()).toBeVisible();
 });
 
-test("a client without an idea says what they like, and partners can share the link", async ({ page }, info) => {
+test("a client without an idea says what they like, and partners can share the link", async ({ page, browser }, info) => {
   const name = `Idea Client ${info.project.name}`;
+  // A college a partner added is in the list, and the name an earlier client typed is not.
+  const college = `Listed College ${info.project.name}`;
+  const partner = await browser.newPage();
+  await signIn(partner, "PARTNER");
+  await partner.goto("/colleges");
+  await partner.getByRole("button", { name: /^Add/ }).click();
+  await partner.getByRole("menuitem", { name: "New college" }).click();
+  await field(partner, "College name").fill(`Lsted Colege ${info.project.name}`);
+  await partner.getByRole("button", { name: "Save college" }).click();
+  await saved(partner, "College saved");
+  // Its name can be put right from the list.
+  await partner.goto("/colleges?q=Lsted");
+  await partner.getByRole("link", { name: `Edit Lsted Colege ${info.project.name}` }).click();
+  await field(partner, "College name").fill(college);
+  await partner.getByRole("button", { name: "Save changes" }).click();
+  await expect(partner.getByRole("heading", { level: 1 })).toHaveText(college);
+  await partner.close();
+
   await page.goto("/start");
   await field(page, "Your name").fill(name);
   await field(page, "Phone number").fill(info.project.name === "phone" ? "9000000203" : "9000000204");
   await field(page, "Type of work").selectOption("BCA");
-  await field(page, "College").fill("Form Test College");
+  await page.getByRole("combobox", { name: "College", exact: true }).click();
+  await expect(page.getByRole("option", { name: college })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Form Test College/ })).toHaveCount(0);
+  await page.screenshot({ path: `.data/e2e/start-college-${info.project.name}.png` });
+  await page.keyboard.press("Escape");
+  await pick(page, page, "College", college);
+  await expect(page.getByRole("combobox", { name: "College", exact: true })).toHaveText(college);
   await page.getByRole("radio", { name: /I don't have an idea yet/ }).check();
   await page.getByRole("checkbox", { name: "Mobile app" }).check();
   await page.getByRole("button", { name: "Send" }).click();

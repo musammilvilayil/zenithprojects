@@ -20,6 +20,23 @@ export async function limitClientForm(kind: "file" | "send", ip: string): Promis
   await enforce(`client-form:${kind}:all`, 200, 24 * HOUR, "The form cannot take more entries right now. Please message us on WhatsApp.");
 }
 
+/**
+ * The college names anyone can see and choose from on the form. A name that only a client typed stays out
+ * until a partner has used, added or edited that college, so a stranger cannot put words on a public page.
+ */
+export async function listedColleges(): Promise<string[]> {
+  const byPartners = await db.activityLog.findMany({ where: { entity: "College", userId: { not: null } }, distinct: ["entityId"], select: { entityId: true } });
+  const colleges = await db.college.findMany({
+    where: {
+      archivedAt: null,
+      OR: [{ id: { in: byPartners.map((entry) => entry.entityId) } }, { projects: { some: {} } }, { clients: { some: {} } }, { leads: { some: { referralSource: { not: "CLIENT_FORM" } } } }],
+    },
+    orderBy: { name: "asc" },
+    select: { name: true },
+  });
+  return colleges.map((college) => college.name);
+}
+
 const COURSE: Partial<Record<ProjectType, string>> = { BCA: "BCA", BTECH: "BTech", MCA: "MCA" };
 
 /** One clear category when everything they picked agrees, otherwise left for a partner to decide. */

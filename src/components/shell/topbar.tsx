@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookOpenText, CheckSquare, FolderKanban, Inbox, LogOut, Plus, ReceiptText, Search, Settings, Wallet } from "lucide-react";
+import { Bell, BookOpenText, Building2, CheckSquare, FolderKanban, Inbox, LogOut, Plus, ReceiptText, Search, Settings, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -23,6 +23,7 @@ const QUICK = [
   { href: "/expenses/new", label: "Add expense", icon: ReceiptText },
   { href: "/tasks/new", label: "New task", icon: CheckSquare },
   { href: "/abstracts/upload", label: "Upload abstract", icon: BookOpenText },
+  { href: "/colleges/new", label: "New college", icon: Building2 },
 ];
 
 export function QuickAdd() {

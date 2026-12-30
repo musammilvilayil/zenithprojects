@@ -31,8 +31,8 @@ Also built: sign-in with two roles (owner and partner), password reset, search a
 | Check | Result |
 | --- | --- |
 | Type check, lint and production build | Pass, 30 December 2026 |
-| Unit and integration tests (`npm test`) | 148 of 148 pass, 30 December 2026 |
-| Browser tests in Chrome, desktop and phone size | 25 of 25 pass, 30 December 2026 |
+| Unit and integration tests (`npm test`) | 149 of 149 pass, 30 December 2026 |
+| Browser tests in Chrome, desktop and phone size | 27 of 27 pass, 30 December 2026 |
 | Private settings in the browser files | None found |
 | Online app, 29 December 2026 | Sign-in, 17 pages, the monthly report as PDF, Excel and CSV, and the storage connection test work. Nothing was entered, so saving records and uploading documents online were not tried |
 
@@ -69,7 +69,7 @@ WhatsApp, AI, Google Sheets and email were tested with made-up requests and repl
 - Projects are archived, never deleted. Money records are corrected by reversal.
 - An enquiry can be deleted until it becomes a project. Its notes and follow-ups go with it, its files stay in Documents, and a linked WhatsApp chat goes back to the inbox.
 - Commission reduces profit only after approval.
-- Anyone with the link can fill in the client form. A college that is not in the list yet is added with the name the client typed.
+- Anyone with the link can fill in the client form. They also see the names of the listed colleges. A college that is not in the list yet is added with the name the client typed, and other clients see it only after a partner has used or edited it. Archiving a college takes it off the form.
 - The app uses its own secure sign-in instead of Supabase Auth, so it also works without a cloud account.
 
 ## Known limitations

@@ -6,14 +6,23 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import type { Option } from "@/lib/labels";
+import { nameKey } from "@/lib/text";
 
 export type OptionSource = "clients" | "projects" | "colleges" | "departments" | "referrals" | "leads" | "ideas";
 const NEW = "new:";
 
+/** The choices with every typed word in their name. */
+function matching(choices: Option[], typed: string): Option[] {
+  const words = nameKey(typed).split(" ");
+  return choices.filter(({ label }) => words.every((word) => nameKey(label).includes(word))).slice(0, 50);
+}
+
 interface Props {
   value: string;
   onChange: (value: string) => void;
-  source: OptionSource;
+  source?: OptionSource;
+  /** The whole list, on pages that cannot ask the server for it. */
+  choices?: Option[];
   /** Extra query values, for example the college whose departments to list. */
   params?: Record<string, string>;
   /** Lets the person type a name that is not in the list yet. */
@@ -29,18 +38,18 @@ interface Props {
   "aria-describedby"?: string;
 }
 
-/** A searchable picker backed by the server, so it stays quick with thousands of records. */
-export function Combobox({ value, onChange, source, params, allowNew, currentLabel, placeholder = "Choose", className, ref, ...props }: Props) {
+/** A searchable picker. Backed by the server, unless it is given its choices, so it stays quick with thousands of records. */
+export function Combobox({ value, onChange, source, choices, params, allowNew, currentLabel, placeholder = "Choose", className, ref, ...props }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [options, setOptions] = useState<Option[]>([]);
+  const [found, setFound] = useState<Option[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
   const [picked, setPicked] = useState<Option | null>(null);
   const extra = new URLSearchParams(params).toString();
   const request = useRef(0);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !source) return;
     const id = ++request.current;
     const timer = setTimeout(
       async () => {
@@ -50,7 +59,7 @@ export function Combobox({ value, onChange, source, params, allowNew, currentLab
           if (!response.ok) throw new Error();
           const data = (await response.json()) as Option[];
           if (id !== request.current) return;
-          setOptions(data);
+          setFound(data);
           setState("idle");
         } catch {
           if (id === request.current) setState("failed");
@@ -61,6 +70,7 @@ export function Combobox({ value, onChange, source, params, allowNew, currentLab
     return () => clearTimeout(timer);
   }, [open, query, source, extra]);
 
+  const options = choices ? matching(choices, query) : found;
   const label = !value ? null : value.startsWith(NEW) ? value.slice(NEW.length) : picked?.value === value ? picked.label : (options.find((option) => option.value === value)?.label ?? currentLabel ?? "Selected");
   const typed = query.trim();
   const canAdd = allowNew && typed.length > 1 && !options.some((option) => option.label.toLowerCase() === typed.toLowerCase());
@@ -93,13 +103,13 @@ export function Combobox({ value, onChange, source, params, allowNew, currentLab
         </PopoverTrigger>
         <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-64 p-0">
           <Command shouldFilter={false}>
-            <CommandInput value={query} onValueChange={setQuery} placeholder={allowNew ? "Search, or type a new name" : "Search"} />
+            <CommandInput value={query} onValueChange={setQuery} placeholder={allowNew ? "Search, or type a new name" : "Search"} className="text-base md:text-sm" />
             <CommandList>
               {state === "failed" ? (
                 <p className="px-3 py-6 text-center text-sm text-danger">The list could not be loaded. Check the connection and try again.</p>
               ) : (
                 <>
-                  {!canAdd && <CommandEmpty>{state === "loading" ? "Loading…" : typed ? "Nothing matches." : "Nothing here yet."}</CommandEmpty>}
+                  {!canAdd && <CommandEmpty>{state === "loading" ? "Loading…" : typed ? "Nothing matches." : allowNew ? "Nothing here yet. Type a name to add it." : "Nothing here yet."}</CommandEmpty>}
                   <CommandGroup>
                     {options.map((option) => (
                       <CommandItem key={option.value} value={option.value} onSelect={() => choose(option)}>

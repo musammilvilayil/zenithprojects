@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Building2, Plus } from "lucide-react";
+import { Building2, Pencil, Plus } from "lucide-react";
 import { EmptyState, LinkButton, Money, PageHeader } from "@/components/common";
 import { PeopleTabs } from "@/components/crm/tabs";
-import { DataTable } from "@/components/data-table";
+import { DataTable, RowActions } from "@/components/data-table";
 import { Filters, Pagination } from "@/components/filters";
 import type { Prisma } from "@/generated/prisma/client";
 import { sum } from "@/lib/money";
@@ -67,6 +67,18 @@ export default async function CollegesPage({ searchParams }: { searchParams: Pro
           { key: "referrals", header: "Referral people", align: "right", cell: (college) => college._count.referrals, mobile: "hidden" },
           { key: "projects", header: "Projects", align: "right", cell: (college) => college.projects.length },
           { key: "value", header: "Agreed value", align: "right", cell: (college) => <Money value={sum(college.projects.map((project) => project.agreedPaise))} /> },
+          {
+            key: "actions",
+            header: "Actions",
+            align: "right",
+            cell: (college) => (
+              <RowActions>
+                <LinkButton href={`/colleges/${college.id}/edit`} size="sm" variant="ghost" aria-label={`Edit ${college.name}`}>
+                  <Pencil aria-hidden /> Edit
+                </LinkButton>
+              </RowActions>
+            ),
+          },
         ]}
       />
       <Pagination page={page} pages={pages} total={total} noun={total === 1 ? "college" : "colleges"} />
