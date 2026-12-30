@@ -11,7 +11,7 @@ All 15 sections are built and work with a real PostgreSQL database. The app runs
 | Dashboard | What needs attention today, next deadlines, four money figures for the chosen period, the monthly chart. Everything else is under **More figures and recent activity** |
 | Enquiries | List and board, follow-ups, duplicate check, conversion to a project, WhatsApp inbox with review. The convert form can be filled in from the student's abstract |
 | Board | Every enquiry and project under its college, in five steps from enquiry to handover. Dragging a card converts it, records the advance or sets its status |
-| Client form (`/start`) | A public page where clients enter their details and send an abstract, or ask for an idea. It becomes an enquiry |
+| Client form (`/start`) | A public page where clients enter their details and send an abstract, or ask for an idea. It becomes an enquiry, and what the abstract says is filled in |
 | Projects | Status, tasks, instalment plan, payments, expenses, commission, documents, team, activity |
 | People: Clients, Colleges, Referrals | Records with their history and totals |
 | Finance | Payments, amounts due, commissions, full ledger |

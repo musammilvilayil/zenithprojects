@@ -101,6 +101,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
           <Panel title="What they need">
             <Details
               items={[
+                { label: "Project title", value: lead.projectTitle, full: true },
                 { label: "Requirements", value: lead.requirements, full: true },
                 { label: "Category", value: lead.category && PROJECT_CATEGORY[lead.category] },
                 { label: "Project type", value: lead.projectType && PROJECT_TYPE[lead.projectType] },

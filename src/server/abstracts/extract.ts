@@ -191,7 +191,7 @@ async function improveWithAi(parsed: ParsedAbstract): Promise<{ draft: Draft; mo
 }
 
 /** Reads an uploaded abstract and stores a draft for review. Nothing enters the Idea Library until a person saves it. */
-export async function extractAbstract(documentId: string, userId: string): Promise<string> {
+export async function extractAbstract(documentId: string, userId: string | null): Promise<string> {
   const { document, bytes } = await readDocument(documentId);
   if (document.category !== "ABSTRACT") throw new AppError("Upload this file on the Abstracts page.", "INVALID");
   const source = await db.abstractSourceDocument.upsert({ where: { documentId }, create: { documentId }, update: { status: "PENDING", error: null } });

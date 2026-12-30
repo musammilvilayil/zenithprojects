@@ -20,7 +20,7 @@ export interface ProjectFill {
  * Reads an abstract for the project it belongs to. The same reading is kept under Abstracts, so the idea
  * can be reviewed for the library later without uploading the file again.
  */
-export async function readForProject(documentId: string, userId: string): Promise<ProjectFill> {
+export async function readForProject(documentId: string, userId: string | null): Promise<ProjectFill> {
   const document = await db.document.findUnique({ where: { id: documentId }, include: { abstractSource: { select: { id: true, status: true } } } });
   if (!document || document.status !== "READY") throw notFound("That document");
   const extension = extensionOf(document.originalName);

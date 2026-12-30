@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, LoaderCircle } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { readAbstractForProject } from "@/actions/projects";
 import { Notice, Panel } from "@/components/common";
 import type { FormHandle, Values } from "@/components/form/auto-form";
@@ -33,8 +33,8 @@ const ADDED: string[] = ["description", "notes"];
 const PRESET: string[] = ["category", "projectType"];
 
 /** Reads the student's abstract and fills in what the form does not have yet. Nothing a person entered is replaced. */
-export function AbstractFill({ form, defaults, chosen, leadId, files, limitMb }: { form: FormHandle; defaults: Values; chosen: string[]; leadId?: string; files: AbstractFile[]; limitMb: number }) {
-  const [reading, setReading] = useState<string | null>(null);
+export function AbstractFill({ form, defaults, chosen, leadId, files, auto, limitMb }: { form: FormHandle; defaults: Values; chosen: string[]; leadId?: string; files: AbstractFile[]; auto?: AbstractFile; limitMb: number }) {
+  const [reading, setReading] = useState<string | null>(auto?.name ?? null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ file: string; filled: string[]; kept: string[] } | null>(null);
   // What the last file put in, so choosing another file replaces that and nothing else.
@@ -81,14 +81,24 @@ export function AbstractFill({ form, defaults, chosen, leadId, files, limitMb }:
     setDone({ file, filled, kept });
   }
 
-  async function read(file: AbstractFile) {
-    setReading(file.name);
-    setError(null);
+  async function load(file: AbstractFile) {
     const result = await readAbstractForProject({ documentId: file.id }).catch(() => null);
     setReading(null);
     if (result?.ok) apply(result.data);
     else setError(`${file.name}: ${result?.error ?? "The server could not be reached. Try again."} You can still fill in the form by hand.`);
   }
+  function read(file: AbstractFile) {
+    setReading(file.name);
+    setError(null);
+    return load(file);
+  }
+  const start = useEffectEvent(() => auto && void load(auto));
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    start();
+  }, []);
 
   return (
     <Panel title="Fill in from the abstract" description="The title, description, college, department, course, year and student names are read from the file. The file is kept with the project.">

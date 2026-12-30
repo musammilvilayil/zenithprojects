@@ -24,7 +24,7 @@ export function ConvertDialog({ lead, stage = "CONFIRMED", onClose }: { lead: Co
       description={`${lead.code} ${lead.clientName}. The college, notes, files and history come along.`}
       schema={convertLeadSchema}
       action={convertLead}
-      defaults={() => ({ leadId: lead.id, name: "", client: lead.client, category: lead.category, projectType: lead.projectType, agreed: lead.agreed, deadline: lead.deadline, stage, received: "", paidOn: today(), method: "UPI", idempotencyKey: newKey() })}
+      defaults={() => ({ leadId: lead.id, name: lead.name, client: lead.client, category: lead.category, projectType: lead.projectType, agreed: lead.agreed, deadline: lead.deadline, stage, received: "", paidOn: today(), method: "UPI", idempotencyKey: newKey() })}
       labels={{ [lead.client]: lead.clientLabel }}
       groups={[
         {

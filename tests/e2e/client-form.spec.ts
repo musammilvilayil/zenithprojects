@@ -35,8 +35,10 @@ test("a client sends an abstract without signing in, and it becomes an enquiry",
   await page.getByRole("link", { name }).first().click();
   await expect(page.getByText("seat-finder", { exact: false }).first()).toBeVisible();
   await expect(page.getByText("Client form").first()).toBeVisible();
+  // Its details were read while the client was still looking at the thank-you page.
+  await expect(page.getByText("Library Seat Finder").first()).toBeVisible();
+  await expect(page.getByText(/^This project shows free seats/)).toBeVisible();
   await page.getByRole("link", { name: "Convert to project" }).click();
-  await page.getByRole("button", { name: "Use seat-finder.txt" }).click();
   await expect(field(page, "Project name")).toHaveValue("Library Seat Finder");
 });
 

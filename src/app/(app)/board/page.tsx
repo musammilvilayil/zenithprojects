@@ -63,7 +63,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
             {lead.clientName}
           </Link>
           {together && lead.college && <p className="mt-0.5 text-xs text-faint">{lead.college.name}</p>}
-          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{lead.requirements || "No requirements yet"}</p>
+          <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{lead.projectTitle || lead.requirements || "No requirements yet"}</p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground empty:hidden">
             {lead.ideaStage === "NEEDS_IDEA" && <Tag tone="warning">Needs an idea</Tag>}
             {lead.quotedPaise !== null && (

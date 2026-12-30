@@ -10,6 +10,7 @@ import { checkClientUpload } from "../documents/service";
 import { AppError } from "../errors";
 import { notifyPartners } from "../notifications/notify";
 import { enforce } from "../rate-limit";
+import { seeAbstract } from "./client-abstract";
 import { findClientMatches, resolveCollege, resolveDepartment } from "./service";
 
 const HOUR = 3600;
@@ -27,10 +28,10 @@ function categoryOf(interests: ClientFormInput["interests"]): ProjectCategory | 
   return found.size === 1 ? [...found][0]! : null;
 }
 
-/** Saves a filled-in client form as a new enquiry. It never says whether the person is already known. */
-export async function submitClientForm(input: ClientFormInput): Promise<void> {
+/** Saves a filled-in client form as a new enquiry. Returns the file to read next, if this entry brought one. */
+export async function submitClientForm(input: ClientFormInput): Promise<{ leadId: string; documentId: string } | null> {
   const saved = () => db.lead.findUnique({ where: { formKey: input.key }, select: { id: true } });
-  if (await saved()) return;
+  if (await saved()) return null;
   const file =
     input.idea === "HAS_ABSTRACT" && input.documentId
       ? await checkClientUpload(input.documentId).catch((error: unknown) => {
@@ -41,9 +42,9 @@ export async function submitClientForm(input: ClientFormInput): Promise<void> {
   const student = COLLEGE_TYPES.includes(input.projectType);
   const interests = input.idea === "NEEDS_IDEA" ? input.interests : [];
   const requirements = [
-    input.idea === "NEEDS_IDEA" ? `No idea yet.${interests.length ? ` Interested in: ${interests.map((item) => INTERESTS[item].label).join(", ")}.` : ""}` : input.title,
+    input.idea === "NEEDS_IDEA" ? `No idea yet.${interests.length ? ` Interested in: ${interests.map((item) => INTERESTS[item].label).join(", ")}.` : ""}` : null,
     input.details,
-    file && !input.details ? `See the abstract: ${file.document.originalName}` : null,
+    file && !input.details ? seeAbstract(file.document.originalName) : null,
   ];
   const notes = [student && input.team ? `Team:\n${input.team}` : null, input.heardFrom ? `Heard about us from: ${input.heardFrom}` : null];
   const join = (parts: (string | null)[]) => parts.filter(Boolean).join("\n\n") || null;
@@ -66,10 +67,10 @@ export async function submitClientForm(input: ClientFormInput): Promise<void> {
         academicYear: student ? input.academicYear : null,
         category: categoryOf(interests),
         projectType: input.projectType,
+        projectTitle: input.idea === "NEEDS_IDEA" ? null : input.title,
         requirements: join(requirements),
         ideaStage: input.idea,
         neededBy: input.neededBy ? fromDay(input.neededBy) : null,
-        budgetPaise: input.budget,
         referralSource: "CLIENT_FORM" as const,
         enquiryDate: todayDate(),
         notes: join(notes),
@@ -86,12 +87,13 @@ export async function submitClientForm(input: ClientFormInput): Promise<void> {
         href: `/enquiries/${lead.id}`,
         dedupeKey: `lead:${lead.id}`,
       });
+      return file ? { leadId: lead.id, documentId: file.document.id } : null;
     });
   try {
-    await save();
+    return await save();
   } catch (error) {
     // Another form was saved at the same moment: this very one sent twice, or a classmate's with the same new college.
     if ((error as { code?: string }).code !== "P2002") throw error;
-    if (!(await saved())) await save();
+    return (await saved()) ? null : save();
   }
 }

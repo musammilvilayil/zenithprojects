@@ -79,7 +79,7 @@ export function ClientForm({ business }: { business: string }) {
           action={send}
           submitLabel={uploading ? "Sending your file…" : "Send"}
           noCancel
-          defaults={() => ({ key: newKey(), name: "", phone: "", whatsapp: "", email: "", projectType: "", college: "", department: "", course: "", academicYear: "", team: "", idea: "", file: null, title: "", interests: [], details: "", neededBy: "", budget: "", heardFrom: "" })}
+          defaults={() => ({ key: newKey(), name: "", phone: "", whatsapp: "", email: "", projectType: "", college: "", department: "", course: "", academicYear: "", team: "", idea: "", file: null, title: "", interests: [], details: "", neededBy: "", heardFrom: "" })}
           groups={[
             {
               title: "About you",
@@ -114,10 +114,9 @@ export function ClientForm({ business }: { business: string }) {
               ],
             },
             {
-              title: "Date and budget",
+              title: "Other details",
               fields: [
-                { name: "neededBy", label: "When do you need it?", type: "date", min: today() },
-                { name: "budget", label: "Your budget", type: "money" },
+                { name: "neededBy", label: "When do you need it?", type: "date", min: today(), full: true },
                 { name: "heardFrom", label: "Who told you about us?", placeholder: "A friend, a senior, Instagram", full: true },
               ],
             },

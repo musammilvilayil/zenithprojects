@@ -96,7 +96,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
                 <Link href={`/enquiries/${lead.id}`} className="block text-sm font-medium break-words hover:underline">
                   {lead.clientName}
                 </Link>
-                <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{lead.requirements || lead.college?.name || "No requirements yet"}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{lead.projectTitle || lead.requirements || lead.college?.name || "No requirements yet"}</p>
                 <div className="mt-2 flex items-center justify-between gap-2 text-xs text-faint">
                   <span>{lead.category ? PROJECT_CATEGORY[lead.category] : code("lead", lead.number)}</span>
                   {lead.quotedPaise !== null ? <Money value={lead.quotedPaise} /> : followUp(lead)}

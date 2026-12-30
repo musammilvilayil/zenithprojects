@@ -476,6 +476,7 @@ model Lead {
   academicYear      String?
   category          ProjectCategory?
   projectType       ProjectType?
+  projectTitle      String?
   requirements      String?
   ideaStage         IdeaStage?
   neededBy          DateTime?        @db.Date

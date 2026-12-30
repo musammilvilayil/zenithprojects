@@ -37,6 +37,7 @@ export function leadWhere(params: Search): Prisma.LeadWhereInput {
           OR: [
             { clientName: contains(q) },
             { email: contains(q) },
+            { projectTitle: contains(q) },
             { requirements: contains(q) },
             { college: { name: contains(q) } },
             ...(digits.length >= 4 ? [{ phoneKey: { contains: digits } }, { whatsappKey: { contains: digits } }] : []),
@@ -61,6 +62,7 @@ export function leadDefaults(lead?: LeadRecord | null) {
     academicYear: lead?.academicYear ?? "",
     category: lead?.category ?? "",
     projectType: lead?.projectType ?? "",
+    projectTitle: lead?.projectTitle ?? "",
     requirements: lead?.requirements ?? "",
     ideaStage: lead?.ideaStage ?? "",
     neededBy: lead?.neededBy ? toDay(lead.neededBy) : "",

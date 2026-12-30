@@ -177,6 +177,7 @@ async function leadData(tx: Tx, input: LeadInput, userId: string) {
     academicYear: input.academicYear,
     category: input.category,
     projectType: input.projectType,
+    projectTitle: input.projectTitle,
     requirements: input.requirements,
     ideaStage: input.ideaStage,
     neededBy: input.neededBy ? fromDay(input.neededBy) : null,
@@ -285,7 +286,7 @@ export async function mergeLeads(input: { keepId: string; mergeId: string }, use
       );
     }
     const fill: Prisma.LeadUncheckedUpdateInput = {};
-    const fields = ["phone", "phoneKey", "whatsapp", "whatsappKey", "email", "collegeId", "departmentId", "course", "academicYear", "category", "projectType", "ideaStage", "neededBy", "budgetPaise", "quotedPaise", "assignedPartnerId", "clientId"] as const;
+    const fields = ["phone", "phoneKey", "whatsapp", "whatsappKey", "email", "collegeId", "departmentId", "course", "academicYear", "category", "projectType", "projectTitle", "ideaStage", "neededBy", "budgetPaise", "quotedPaise", "assignedPartnerId", "clientId"] as const;
     for (const field of fields) {
       if (keep[field] === null && duplicate[field] !== null) {
         if (field === "departmentId" && (keep.collegeId ?? duplicate.collegeId) !== duplicate.collegeId) continue;

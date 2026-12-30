@@ -23,6 +23,8 @@ export interface AbstractOptions {
   limitMb: number;
   /** Readable files already attached to the enquiry. */
   files: AbstractFile[];
+  /** Read without asking, when the form opens. */
+  auto?: AbstractFile;
   /** Choices that came with the enquiry, which the abstract must not change. */
   chosen: string[];
 }

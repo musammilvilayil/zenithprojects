@@ -18,6 +18,7 @@ export const leadSchema = z
     ...person,
     category: optionalEnum(keys(PROJECT_CATEGORY)),
     projectType: optionalEnum(keys(PROJECT_TYPE)),
+    projectTitle: optionalText(200),
     requirements: longText(),
     ideaStage: optionalEnum(keys(IDEA_STAGE)),
     neededBy: optionalDay,

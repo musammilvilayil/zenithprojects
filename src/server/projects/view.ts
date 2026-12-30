@@ -45,6 +45,7 @@ export function leadProjectDefaults(lead: LeadRecord, rules: ProfitRules, partne
   return {
     ...base,
     leadId: lead.id,
+    name: lead.projectTitle ?? "",
     client: lead.clientId ?? `new:${lead.clientName}`,
     clientPhone: lead.phone ?? lead.whatsapp ?? "",
     description: lead.requirements ?? "",
@@ -71,6 +72,7 @@ export function convertDefaults(lead: LeadRecord & { client: { name: string } | 
     id: lead.id,
     code: code("lead", lead.number),
     clientName: lead.clientName,
+    name: lead.projectTitle ?? "",
     client: lead.clientId ?? `new:${lead.clientName}`,
     clientLabel: lead.client?.name ?? lead.clientName,
     category: lead.category ?? "SOFTWARE",

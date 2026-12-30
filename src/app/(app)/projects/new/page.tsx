@@ -5,6 +5,7 @@ import { ProjectForm } from "@/components/projects/project-form";
 import { ABSTRACT_EXTENSIONS, extensionOf } from "@/lib/files";
 import { code } from "@/lib/labels";
 import { requireUser } from "@/server/auth/session";
+import { seeAbstract } from "@/server/crm/client-abstract";
 import { partnerOptions } from "@/server/crm/view";
 import { db } from "@/server/db";
 import { env } from "@/server/env";
@@ -24,17 +25,21 @@ export default async function NewProjectPage({ searchParams }: { searchParams: P
   const labels: Record<string, string> = {};
   let defaults: typeof base & Record<string, unknown> = base;
   let from: string | null = null;
-  const abstract = { limitMb: env.uploadMaxBytes / 1024 / 1024, files: [] as { id: string; name: string }[], chosen: [] as string[] };
+  const abstract = { limitMb: env.uploadMaxBytes / 1024 / 1024, files: [] as { id: string; name: string }[], auto: undefined as { id: string; name: string } | undefined, chosen: [] as string[] };
 
   if (params.lead) {
-    const lead = await db.lead.findUnique({ where: { id: params.lead }, include: { college: true, department: true, referral: true, client: true, project: { select: { id: true } }, documents: { where: { status: "READY", archivedAt: null, OR: [{ abstractSource: null }, { abstractSource: { status: { not: "FAILED" } } }] }, orderBy: { createdAt: "desc" }, select: { id: true, originalName: true } } } });
+    const lead = await db.lead.findUnique({ where: { id: params.lead }, include: { college: true, department: true, referral: true, client: true, project: { select: { id: true } }, documents: { where: { status: "READY", archivedAt: null, OR: [{ abstractSource: null }, { abstractSource: { status: { not: "FAILED" } } }] }, orderBy: { createdAt: "desc" }, select: { id: true, originalName: true, category: true } } } });
     if (!lead) notFound();
     if (lead.project) redirect(`/projects/${lead.project.id}`);
     if (lead.mergedIntoId) redirect(`/projects/new?lead=${lead.mergedIntoId}`);
     for (const item of [lead.college, lead.department, lead.referral, lead.client]) if (item) labels[item.id] = item.name;
     defaults = leadProjectDefaults(lead, rules, partners.map((item) => item.value));
     labels[String(defaults.client)] = lead.client?.name ?? lead.clientName;
-    abstract.files = lead.documents.filter((item) => ABSTRACT_EXTENSIONS.some((extension) => extension === extensionOf(item.originalName))).slice(0, 5).map((item) => ({ id: item.id, name: item.originalName }));
+    const readable = lead.documents.filter((item) => ABSTRACT_EXTENSIONS.some((extension) => extension === extensionOf(item.originalName)));
+    abstract.files = readable.slice(0, 5).map((item) => ({ id: item.id, name: item.originalName }));
+    // Usually the enquiry already has what its abstract says. Otherwise the form reads it as soon as it opens.
+    const unread = readable.find((item) => item.category === "ABSTRACT" && (!lead.projectTitle || lead.requirements === seeAbstract(item.originalName)));
+    abstract.auto = unread && { id: unread.id, name: unread.originalName };
     abstract.chosen = [lead.category && "category", lead.projectType && "projectType"].filter((item): item is string => !!item);
     from = `${code("lead", lead.number)} ${lead.clientName}`;
   } else if (params.client) {

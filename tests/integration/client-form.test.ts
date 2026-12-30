@@ -1,20 +1,27 @@
+import { Document, Packer, Paragraph } from "docx";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sendClientForm, startClientFile } from "@/actions/client-form";
 import { createLead } from "@/actions/crm";
-import { readAbstractForProject } from "@/actions/projects";
 import * as clientFile from "@/app/api/client-form/files/[id]/route";
+import { convertLead, readAbstractForProject } from "@/actions/projects";
 import { addDays, toDay, today } from "@/lib/dates";
 import { findDuplicateLeads } from "@/server/crm/service";
 import { db } from "@/server/db";
+import { sameCollege } from "@/server/crm/client-abstract";
+import { convertDefaults } from "@/server/projects/view";
 import { startUpload } from "@/server/documents/service";
-import { requestHeaders } from "../support/request";
+import { requestHeaders, settle } from "../support/request";
 import { createWorld, fails, key, leadInput, ok, signIn, signOut, type World } from "../support/world";
 
 let world: World;
 beforeAll(async () => {
   world = await createWorld();
 });
-beforeEach(() => signOut());
+beforeEach(async () => {
+  await settle();
+  signOut();
+});
 afterEach(() => requestHeaders.clear());
 
 const form = (changes: object = {}) => ({
@@ -34,16 +41,15 @@ const form = (changes: object = {}) => ({
   interests: [],
   details: "An app that finds free parking",
   neededBy: "",
-  budget: "",
   heardFrom: "",
   ...changes,
 });
 const origin = { origin: "http://localhost:3101", host: "localhost:3101" };
-const put = (id: string, body: string) => clientFile.PUT(new Request(`http://localhost:3101/api/client-form/files/${id}`, { method: "PUT", headers: origin, body }), { params: Promise.resolve({ id }) });
+const put = (id: string, body: string | Uint8Array) => clientFile.PUT(new Request(`http://localhost:3101/api/client-form/files/${id}`, { method: "PUT", headers: origin, body: body as BodyInit }), { params: Promise.resolve({ id }) });
 const TEXT = "TITLE\nSmart Parking Finder\n\nABSTRACT\nThis project finds free parking places with sensors and shows them in an app. It helps drivers in busy towns save time and fuel.\n";
 
 /** Sends a file the way the browser does and returns its id. */
-async function upload(name = "abstract.txt", body = TEXT): Promise<string> {
+async function upload(name = "abstract.txt", body: string | Uint8Array = TEXT): Promise<string> {
   const { id, upload: place } = ok(await startClientFile({ name, size: Buffer.byteLength(body) }));
   expect(place.url).toBe(`/api/client-form/files/${id}`);
   expect((await put(id, body)).status).toBe(200);
@@ -55,9 +61,9 @@ describe("The client form, without signing in", () => {
   it("becomes an enquiry with every detail and the abstract", async () => {
     const due = addDays(today(), 30);
     const documentId = await upload();
-    ok(await sendClientForm(form({ name: "Abstract Client", phone: "+91 90000 00102", email: "Client@Example.com", idea: "HAS_ABSTRACT", documentId, details: "", team: "Asha\nBinu", neededBy: due, budget: "12,000", heardFrom: "A senior" })));
+    ok(await sendClientForm(form({ name: "Abstract Client", phone: "+91 90000 00102", email: "Client@Example.com", idea: "HAS_ABSTRACT", documentId, details: "", team: "Asha\nBinu", neededBy: due, heardFrom: "A senior" })));
     const lead = await leadOf("Abstract Client");
-    expect(lead).toMatchObject({ phone: "+919000000102", email: "client@example.com", course: "BTech", academicYear: "2026-27", projectType: "BTECH", ideaStage: "HAS_ABSTRACT", budgetPaise: 1_200_000n, referralSource: "CLIENT_FORM", status: "NEW", requirements: "See the abstract: abstract.txt", notes: "Team:\nAsha\nBinu\n\nHeard about us from: A senior" });
+    expect(lead).toMatchObject({ phone: "+919000000102", email: "client@example.com", course: "BTech", academicYear: "2026-27", projectType: "BTECH", ideaStage: "HAS_ABSTRACT", budgetPaise: null, referralSource: "CLIENT_FORM", status: "NEW", requirements: "See the abstract: abstract.txt", notes: "Team:\nAsha\nBinu\n\nHeard about us from: A senior" });
     expect(toDay(lead.neededBy!)).toBe(due);
     expect([lead.college?.name, lead.department?.name]).toEqual(["Form College of Engineering", "Computer Science"]);
     expect(lead.documents).toMatchObject([{ id: documentId, status: "READY", category: "ABSTRACT", uploadedById: null }]);
@@ -107,6 +113,82 @@ describe("The client form, without signing in", () => {
     expect(await wrong({ idea: "" })).toEqual(["idea"]);
     expect(await wrong({ idea: "HAS_ABSTRACT", details: "" })).toEqual(["file"]);
     expect(await wrong({ neededBy: addDays(today(), -1) })).toEqual(["neededBy"]);
+  });
+});
+
+const ABSTRACT = `SAMPLE COLLEGE OF ENGINEERING, KOLLAM
+Department of Electronics and Communication Engineering
+Academic Year 2026-2027
+PROJECT ABSTRACT
+RIVER FLOOD WARNING WITH LOW COST SENSORS
+Submitted by
+Devika Menon (SCE23EC011)
+Arjun Pillai (SCE23EC027)
+Guide: Dr. Leela Thomas
+Abstract
+Villages near a river often learn about a flood too late. This project measures the water level with low cost sensors and sends a warning to phones before the water reaches the houses.
+Modules
+- Water level sensing
+- Warning messages
+- Admin page
+Technologies Used
+Arduino, Python, Flutter, PostgreSQL`;
+
+async function asPdf(text: string): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const page = pdf.addPage([842, 1190]);
+  text.split("\n").forEach((line, index) => page.drawText(line, { x: 40, y: 1140 - index * 22, size: 9, font }));
+  return pdf.save();
+}
+const asDocx = async (text: string) => new Uint8Array(await Packer.toBuffer(new Document({ sections: [{ children: text.split("\n").map((line) => new Paragraph(line)) }] })));
+const bare = { idea: "HAS_ABSTRACT", details: "", department: "", academicYear: "" };
+
+describe("The abstract a client sends fills in the rest", () => {
+  it.each([
+    ["flood.docx", "Word Client", "9000000111", () => asDocx(ABSTRACT)],
+    ["flood.pdf", "Pdf Client", "9000000112", () => asPdf(ABSTRACT)],
+    ["flood.txt", "Text Client", "9000000113", async () => new TextEncoder().encode(ABSTRACT)],
+  ])("reads %s into the enquiry and its project", async (file, name, phone, make) => {
+    ok(await sendClientForm(form({ ...bare, name, phone, college: "Sample College of Engineering", documentId: await upload(file, await make()) })));
+    expect((await leadOf(name)).projectTitle).toBeNull();
+    await settle();
+    const lead = await leadOf(name);
+    expect(lead.projectTitle).toMatch(/^river flood warning with low cost sensors$/i);
+    expect(lead.requirements).toMatch(/^Villages near a river/);
+    expect(lead.requirements).toContain("Water level sensing");
+    expect(lead).toMatchObject({ clientName: name, phone, course: "BTech", academicYear: "2026-27" });
+    expect(lead.category).not.toBeNull();
+    expect([lead.college?.name, lead.department?.name]).toEqual(["Sample College of Engineering", "Electronics and Communication Engineering"]);
+    expect(lead.notes).toContain("Students: Devika Menon, Arjun Pillai");
+    expect(lead.activities.map((item) => item.body)).toContainEqual(expect.stringContaining(`Filled in from ${file}: Project title, Requirements, Category, Department`));
+
+    // The short form starts with the title, and the project gets everything else.
+    const start = convertDefaults({ ...lead, client: null });
+    expect(start.name).toBe(lead.projectTitle);
+    await signIn();
+    const project = ok(await convertLead({ leadId: lead.id, name: start.name, client: start.client, category: start.category, projectType: start.projectType, agreed: "9000", deadline: "", stage: "CONFIRMED", received: "", paidOn: today(), method: "UPI", idempotencyKey: key(), confirmed: true }));
+    expect(await db.project.findUniqueOrThrow({ where: { id: project.id } })).toMatchObject({ name: lead.projectTitle, description: lead.requirements, departmentId: lead.departmentId, academicYear: "2026-27", notes: lead.notes });
+  });
+
+  it("keeps what the client typed, and does not trust an abstract from another college", async () => {
+    ok(await sendClientForm(form({ ...bare, name: "Careful Client", phone: "9000000114", college: "Other Arts College", title: "My flood app", details: "Only the phone app please", documentId: await upload("flood.txt", ABSTRACT) })));
+    await settle();
+    const lead = await leadOf("Careful Client");
+    expect(lead).toMatchObject({ projectTitle: "My flood app", departmentId: null, academicYear: null });
+    expect(lead.requirements).toMatch(/^Only the phone app please\n\nVillages near a river/);
+    expect(lead.college?.name).toBe("Other Arts College");
+    expect(lead.notes).toMatch(/College in the abstract: Sample College of Engineering/i);
+    expect(sameCollege("TKM College", "TKM College of Engineering, Kollam")).toBe(true);
+    expect(sameCollege("MES College, Marampally", "TKM College of Engineering, Kollam")).toBe(false);
+  });
+
+  it("still saves the enquiry when the file cannot be read, and says why", async () => {
+    ok(await sendClientForm(form({ ...bare, name: "Scan Client", phone: "9000000115", documentId: await upload("scan.pdf", await asPdf("")) })));
+    await settle();
+    const lead = await leadOf("Scan Client");
+    expect(lead).toMatchObject({ projectTitle: null, requirements: "See the abstract: scan.pdf", status: "NEW" });
+    expect(lead.activities.map((item) => item.body)).toContainEqual(expect.stringContaining("may be a scanned image"));
   });
 });
 

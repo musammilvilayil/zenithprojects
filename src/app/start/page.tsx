@@ -5,7 +5,8 @@ import { ClientForm } from "@/components/crm/client-form";
 import { env } from "@/server/env";
 import { getBusiness } from "@/server/settings";
 
-export const maxDuration = 60;
+/** Includes the time to read the abstract after the form is saved. */
+export const maxDuration = 120;
 
 /** The title and picture also appear when the link is shared on WhatsApp. */
 export async function generateMetadata(): Promise<Metadata> {

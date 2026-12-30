@@ -33,6 +33,7 @@ export function LeadForm({ id, defaults, labels, partners, conversationId }: { i
           fields: [
             { name: "category", label: "Project category", type: "select", options: options(PROJECT_CATEGORY), emptyOption: "Not decided" },
             { name: "projectType", label: "Project type", type: "select", options: options(PROJECT_TYPE), emptyOption: "Not decided" },
+            { name: "projectTitle", label: "Project title", full: true },
             { name: "requirements", label: "Requirements", type: "textarea", rows: 5 },
             { name: "ideaStage", label: "Project idea", type: "select", options: options(IDEA_STAGE), emptyOption: "Not asked" },
             { name: "neededBy", label: "Needed by", type: "date" },

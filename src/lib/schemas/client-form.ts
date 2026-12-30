@@ -3,7 +3,7 @@ import { today } from "../dates";
 import { CLIENT_FILE_EXTENSIONS, CLIENT_FILE_MAX_BYTES, extensionOf } from "../files";
 import { IDEA_STAGE, keys, PROJECT_CATEGORY, PROJECT_TYPE } from "../labels";
 import { formatBytes, phoneDigits } from "../text";
-import { idempotencyKey, longText, optionalDay, optionalEmail, optionalId, optionalMoney, optionalPhone, optionalText, text } from "./fields";
+import { idempotencyKey, longText, optionalDay, optionalEmail, optionalId, optionalPhone, optionalText, text } from "./fields";
 
 /** What a client can say they like when they have no idea yet, and the project category each one belongs to. */
 export const INTERESTS = {
@@ -44,7 +44,6 @@ export const clientFormSchema = z
     interests: z.array(z.enum(Object.keys(INTERESTS) as [Interest, ...Interest[]])).max(10).default([]),
     details: longText(5000),
     neededBy: optionalDay,
-    budget: optionalMoney,
     heardFrom: optionalText(120),
   })
   .superRefine((value, ctx) => {

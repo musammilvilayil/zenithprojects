@@ -72,6 +72,8 @@ Lost, rejected, cancelled and archived records are not shown.
 
 `/start` is a public page that clients fill in without an account: their details, an abstract as a file or as text, or "I don't have an idea yet" with what they like. Partners share its link from **Enquiries > Client form**. Each entry arrives as a new enquiry, with the file attached and a notification for both partners.
 
+A PDF, Word (.docx) or text abstract is read as soon as the form is sent. The title, description, category, department, course, year and student names are added to the enquiry where the client left them out, and both convert forms start with them. What the client typed is never replaced.
+
 The page shows nothing that is stored in the app except the business name. Files are limited to 10 MB and to PDF, Word, PowerPoint, text and photos, and their content is checked. One connection can send 40 forms an hour, and all clients together 200 a day (`src/server/crm/client-form.ts`).
 
 ## How the money works
